@@ -1,0 +1,2038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Age Calculator + Hyponatremia Protocol - US Guidelines 2023</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; }
+        
+        .age-calculator-section {
+            background: linear-gradient(135deg, #e8f0fe 0%, #d4e6f1 100%);
+            border-radius: 16px;
+            padding: 16px 20px;
+            margin-bottom: 12px;
+            border: 1px solid #c5d9f0;
+        }
+        .age-calc-header {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #1a3a4a;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .age-input-row {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+        }
+        .age-input-group {
+            flex: 1;
+            min-width: 140px;
+        }
+        .age-input-group label {
+            font-size: 0.65rem;
+            font-weight: 600;
+            color: #2c4b64;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            display: block;
+            margin-bottom: 4px;
+        }
+        .age-input-group input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #dce7f5;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            outline: none;
+            background: white;
+            transition: all 0.2s;
+        }
+        .age-input-group input:focus {
+            border-color: #2d7fc1;
+            box-shadow: 0 0 0 3px rgba(45, 127, 193, 0.1);
+        }
+        .age-input-group .hint-text {
+            font-size: 0.6rem;
+            color: #5b7d93;
+            margin-top: 2px;
+        }
+        .age-calc-btn {
+            padding: 10px 20px;
+            background: #1a5276;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+            margin-top: 18px;
+        }
+        .age-calc-btn:hover {
+            background: #1e6b9e;
+            transform: translateY(-1px);
+        }
+        .age-calc-btn:focus-visible {
+            outline: 3px solid #2d7fc1;
+            outline-offset: 2px;
+        }
+        .age-result-display {
+            margin-top: 12px;
+            padding: 12px 16px;
+            background: #f0f6fd;
+            border-radius: 12px;
+            display: none;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .age-result-display.show {
+            display: flex;
+        }
+        .age-big-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #1a3a4a;
+            line-height: 1;
+        }
+        .age-details {
+            font-size: 0.8rem;
+            color: #5b7d93;
+        }
+        .age-error {
+            margin-top: 8px;
+            padding: 8px 12px;
+            background: #fef0f0;
+            color: #c0392b;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            display: none;
+        }
+        .age-error.show {
+            display: block;
+        }
+        .age-auto-fill-indicator {
+            display: inline-block;
+            padding: 2px 10px;
+            background: #e6f5ed;
+            color: #1a6e3e;
+            border-radius: 30px;
+            font-size: 0.65rem;
+            font-weight: 600;
+            margin-left: 8px;
+            animation: pulse-green 2s ease-in-out infinite;
+        }
+        @keyframes pulse-green {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        :root {
+            --bg: #eef2f7;
+            --card-bg: #f8fafd;
+            --text: #1e2a3a;
+            --text-muted: #5b6f82;
+            --border: #e2e8f0;
+            --shadow: rgba(0,0,0,0.05);
+        }
+        .dark-mode {
+            --bg: #1a1d23;
+            --card-bg: #252830;
+            --text: #e0e4ea;
+            --text-muted: #8b95a5;
+            --border: #3a3e47;
+            --shadow: rgba(0,0,0,0.3);
+        }
+        body { 
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif; 
+            background: var(--bg); 
+            padding: 12px; 
+            color: var(--text);
+            transition: background 0.3s, color 0.3s;
+        }
+        .dark-mode .age-calculator-section {
+            background: linear-gradient(135deg, #1a2530 0%, #1e2a35 100%);
+            border-color: #3a3e47;
+        }
+        .dark-mode .age-calc-header { color: #c8d6e5; }
+        .dark-mode .age-input-group label { color: #8b95a5; }
+        .dark-mode .age-input-group input { background: #3a3e47; color: #e0e4ea; border-color: #4a4f58; }
+        .dark-mode .age-result-display { background: #252d38; }
+        .dark-mode .age-big-number { color: #c8d6e5; }
+        .dark-mode .age-details { color: #8b95a5; }
+        .dark-mode .age-error { background: #382525; color: #e74c3c; }
+        .dark-mode .age-calc-btn { background: #2d7fc1; }
+        
+        .container { 
+            max-width: 1500px; 
+            margin: 0 auto; 
+            background: #ffffff; 
+            border-radius: 20px; 
+            padding: 18px 20px; 
+            box-shadow: 0 8px 30px var(--shadow); 
+        }
+        .dark-mode .container { background: #2b2e36; }
+        h1 { font-size: 1.6rem; font-weight: 600; color: #0b2b40; display: flex; align-items: center; gap: 8px; margin: 0 0 2px 0; letter-spacing: -0.3px; flex-wrap: wrap; }
+        .dark-mode h1 { color: #c8d6e5; }
+        h1 small { font-size: 0.75rem; font-weight: 400; color: #5b6f82; margin-left: 8px; }
+        .dark-mode h1 small { color: #8b95a5; }
+        .subtitle { color: #4a5f73; font-size: 0.8rem; margin-bottom: 18px; border-bottom: 1px solid var(--border); padding-bottom: 8px; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+        .dark-mode .subtitle { color: #8b95a5; }
+        .subtitle span { background: #f0f4fa; padding: 2px 10px; border-radius: 30px; }
+        .dark-mode .subtitle span { background: #3a3e47; }
+        
+        .us-guidelines-badge {
+            background: #003399;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin-left: 8px;
+        }
+        
+        .dark-mode-toggle {
+            background: #2d7fc1;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            padding: 4px 16px;
+            font-size: 0.7rem;
+            cursor: pointer;
+            margin-left: auto;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+        .dark-mode-toggle:hover { opacity: 0.85; }
+        .dark-mode-toggle:focus-visible {
+            outline: 3px solid #2d7fc1;
+            outline-offset: 2px;
+        }
+        .layout { display: grid; grid-template-columns: 320px 1fr 300px; gap: 16px; }
+        @media (max-width: 1200px) { .layout { grid-template-columns: 1fr 1fr; } }
+        @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
+        .card { 
+            background: var(--card-bg); 
+            border: 1px solid var(--border); 
+            border-radius: 16px; 
+            padding: 14px 16px; 
+            margin-bottom: 12px; 
+            transition: 0.15s; 
+        }
+        .dark-mode .card { background: #2f323a; }
+        .card-yellow { background: #fffbf0; border-left: 5px solid #e67e22; border-color: #f3d9b0; }
+        .dark-mode .card-yellow { background: #3a3525; }
+        .card-blue { background: #f2f7ff; border-left: 5px solid #2d7fc1; border-color: #c5d9f0; }
+        .dark-mode .card-blue { background: #252d38; }
+        .card-green { background: #f0faf5; border-left: 5px solid #1d8b4e; border-color: #b5dec9; }
+        .dark-mode .card-green { background: #253830; }
+        .card-purple { background: #f7f3ff; border-left: 5px solid #7c4d9e; border-color: #d6c6ea; }
+        .dark-mode .card-purple { background: #2f2938; }
+        .card-ods { background: #fff6f6; border-left: 5px solid #c0392b; border-color: #f5c6cb; }
+        .dark-mode .card-ods { background: #382525; }
+        .card-k { background: #fffcf0; border-left: 5px solid #d48c2c; border-color: #f0d9a0; }
+        .dark-mode .card-k { background: #3a3525; }
+        .card-ddavp { background: #f6f2ff; border-left: 5px solid #7c4d9e; border-color: #d6c6ea; }
+        .dark-mode .card-ddavp { background: #2f2938; }
+        .card-salt { background: #fff8f0; border-left: 5px solid #e67e22; border-color: #f5cba7; }
+        .dark-mode .card-salt { background: #3a3025; }
+        h2 { font-size: 1.1rem; margin: 6px 0 8px 0; font-weight: 600; color: #1a3344; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+        .dark-mode h2 { color: #c8d6e5; }
+        h3 { font-size: 0.95rem; margin: 0 0 8px 0; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+        h4 { font-size: 0.85rem; margin: 6px 0 4px 0; font-weight: 600; }
+        label { display: block; font-size: 0.7rem; font-weight: 600; color: #3d5569; text-transform: uppercase; letter-spacing: 0.3px; margin-top: 8px; }
+        .dark-mode label { color: #8b95a5; }
+        input, select { 
+            width: 100%; 
+            padding: 8px 10px; 
+            border: 1px solid #d0d8e0; 
+            border-radius: 10px; 
+            font-size: 0.9rem; 
+            background: white; 
+            transition: 0.1s; 
+            font-family: inherit; 
+        }
+        .dark-mode input, .dark-mode select { 
+            background: #3a3e47; 
+            color: #e0e4ea; 
+            border-color: #4a4f58; 
+        }
+        input:focus, select:focus { 
+            border-color: #2d7fc1; 
+            outline: none; 
+            box-shadow: 0 0 0 3px rgba(45,127,193,0.15); 
+        }
+        input[type="range"] { width: 100%; padding: 0; margin: 6px 0; background: transparent; }
+        input[type="checkbox"] { width: 18px; height: 18px; accent-color: #2d7fc1; margin-right: 6px; }
+        .row { display: flex; gap: 10px; }
+        .row > * { flex: 1; }
+        .btn { 
+            padding: 10px 16px; 
+            border: none; 
+            border-radius: 30px; 
+            font-weight: 600; 
+            font-size: 0.85rem; 
+            cursor: pointer; 
+            transition: 0.15s; 
+            color: white; 
+            background: #2d7fc1; 
+        }
+        .btn:hover { opacity: 0.85; transform: scale(0.98); }
+        .btn:focus-visible {
+            outline: 3px solid #2d7fc1;
+            outline-offset: 2px;
+        }
+        .btn-block { width: 100%; }
+        .btn-red { background: #c0392b; }
+        .btn-green { background: #1d8b4e; }
+        .btn-orange { background: #d48c2c; }
+        .btn-purple { background: #7c4d9e; }
+        .btn-blue { background: #2d7fc1; }
+        .rate-box { 
+            font-size: 1.4rem; 
+            font-weight: 700; 
+            text-align: center; 
+            padding: 12px; 
+            border-radius: 16px; 
+            border: 2px dashed #2d7fc1; 
+            margin: 6px 0; 
+            color: #0b2b40; 
+            background: #f2f7ff; 
+        }
+        .dark-mode .rate-box { color: #c8d6e5; background: #252d38; }
+        .rate-box.red { border-color: #c0392b; background: #fff6f6; color: #a93226; }
+        .dark-mode .rate-box.red { background: #382525; color: #e74c3c; }
+        .rate-box.green { border-color: #1d8b4e; background: #f0faf5; color: #1a6e3e; }
+        .dark-mode .rate-box.green { background: #253830; color: #2ecc71; }
+        .alert { padding: 10px 14px; border-radius: 12px; font-size: 0.8rem; font-weight: 500; margin: 6px 0; }
+        .alert-blue { background: #e8f0fe; border-left: 4px solid #2d7fc1; color: #1a3f5c; }
+        .dark-mode .alert-blue { background: #252d38; color: #5dade2; }
+        .alert-red { background: #fff0ee; border-left: 4px solid #c0392b; color: #922b21; }
+        .dark-mode .alert-red { background: #382525; color: #e74c3c; }
+        .alert-green { background: #e6f5ed; border-left: 4px solid #1d8b4e; color: #0f4d2e; }
+        .dark-mode .alert-green { background: #253830; color: #2ecc71; }
+        .alert-orange { background: #fff6e8; border-left: 4px solid #d48c2c; color: #7d5a1c; }
+        .dark-mode .alert-orange { background: #3a3525; color: #f39c12; }
+        .alert-purple { background: #f2edff; border-left: 4px solid #7c4d9e; color: #4b2d6b; }
+        .dark-mode .alert-purple { background: #2f2938; color: #bb8fce; }
+        .ods-banner { 
+            background: #fff0ee; 
+            border: 2px solid #c0392b; 
+            border-radius: 12px; 
+            padding: 12px; 
+            margin: 8px 0; 
+            font-weight: 600; 
+            color: #922b21; 
+            animation: pulse-ods 1.8s ease-in-out infinite alternate; 
+        }
+        .dark-mode .ods-banner { background: #382525; color: #e74c3c; }
+        @keyframes pulse-ods { 
+            from { box-shadow: 0 0 6px rgba(192,57,43,0.15); } 
+            to { box-shadow: 0 0 18px rgba(192,57,43,0.35); } 
+        }
+        .ods-checklist { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; font-size: 0.78rem; }
+        .ods-check-item { display: flex; align-items: center; gap: 4px; padding: 4px 6px; border-radius: 6px; }
+        .risk-present { background: #ffe6e6; border: 1px solid #f5c6cb; }
+        .dark-mode .risk-present { background: #4a2525; }
+        .strategy-tabs { display: flex; gap: 6px; margin: 6px 0; }
+        .strategy-tab { 
+            flex: 1; 
+            padding: 12px 6px; 
+            text-align: center; 
+            border: 2px solid #d0d8e0; 
+            border-radius: 14px; 
+            font-weight: 600; 
+            cursor: pointer; 
+            background: white; 
+            transition: 0.1s; 
+            font-size: 0.85rem; 
+        }
+        .strategy-tab:focus-visible {
+            outline: 3px solid #2d7fc1;
+            outline-offset: 2px;
+        }
+        .dark-mode .strategy-tab { background: #3a3e47; border-color: #4a4f58; }
+        .strategy-tab.active-bolus { border-color: #c0392b; background: #fff0ee; color: #a93226; box-shadow: 0 0 0 2px rgba(192,57,43,0.15); }
+        .dark-mode .strategy-tab.active-bolus { background: #4a2525; color: #e74c3c; }
+        .strategy-tab.active-steady { border-color: #1d8b4e; background: #e6f5ed; color: #1a6e3e; box-shadow: 0 0 0 2px rgba(29,139,78,0.15); }
+        .dark-mode .strategy-tab.active-steady { background: #254530; color: #2ecc71; }
+        .correction-choice { display: flex; gap: 8px; margin: 8px 0; }
+        .correction-option { 
+            flex: 1; 
+            padding: 12px 6px; 
+            border: 2px solid #d0d8e0; 
+            border-radius: 14px; 
+            cursor: pointer; 
+            text-align: center; 
+            font-weight: 600; 
+            background: white; 
+            transition: 0.1s; 
+        }
+        .correction-option:focus-visible {
+            outline: 3px solid #2d7fc1;
+            outline-offset: 2px;
+        }
+        .dark-mode .correction-option { background: #3a3e47; border-color: #4a4f58; }
+        .correction-option.active { border-color: #2d7fc1; background: #f2f7ff; box-shadow: 0 0 0 2px rgba(45,127,193,0.15); }
+        .dark-mode .correction-option.active { background: #252d38; }
+        .correction-option .sub { font-size: 0.65rem; color: #5b6f82; display: block; margin-top: 2px; }
+        .chosen-indicator { display: inline-block; padding: 2px 12px; border-radius: 30px; font-size: 0.7rem; font-weight: 700; margin-left: 8px; }
+        .regular-chosen { background: #fff6e8; color: #d48c2c; border: 1px solid #f0d9a0; }
+        .conservative-chosen { background: #f2edff; color: #7c4d9e; border: 1px solid #d6c6ea; }
+        .graph-wrapper { 
+            background: white; 
+            border: 1px solid var(--border); 
+            border-radius: 16px; 
+            padding: 12px; 
+            margin: 12px 0; 
+        }
+        .dark-mode .graph-wrapper { background: #2b2e36; }
+        .graph-svg { width: 100%; height: 260px; }
+        .legend-row { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.7rem; margin-bottom: 6px; }
+        .legend-item { display: flex; align-items: center; gap: 4px; }
+        .legend-line { width: 24px; height: 3px; border-radius: 3px; }
+        .legend-dash { width: 24px; height: 0; border-top: 2px dashed; }
+        .table-box { 
+            max-height: 400px; 
+            overflow-y: auto; 
+            border: 1px solid var(--border); 
+            border-radius: 12px; 
+        }
+        table { width: 100%; border-collapse: collapse; font-size: 0.7rem; }
+        th { 
+            background: #1e2a3a; 
+            color: white; 
+            padding: 8px 4px; 
+            position: sticky; 
+            top: 0; 
+            z-index: 5; 
+            font-weight: 600; 
+        }
+        .dark-mode th { background: #4a4f58; }
+        td { padding: 6px 4px; border-bottom: 1px solid #edf2f7; text-align: center; vertical-align: middle; }
+        .dark-mode td { border-bottom-color: #3a3e47; }
+        .row-danger { background: #fff0ee; }
+        .dark-mode .row-danger { background: #4a2525; }
+        .row-warning { background: #fff6e8; }
+        .dark-mode .row-warning { background: #3a3525; }
+        .row-success { background: #e6f5ed; }
+        .dark-mode .row-success { background: #254530; }
+        .inp-na { width: 70px; padding: 6px 4px; text-align: center; font-weight: 700; font-size: 1.1rem; border: 1px solid #d0d8e0; border-radius: 8px; }
+        .dark-mode .inp-na { background: #3a3e47; color: #e0e4ea; }
+        .rescue-detail { text-align: left; font-size: 0.65rem; line-height: 1.5; padding: 4px 4px; }
+        .order-step { display: block; margin: 1px 0; padding-left: 8px; border-left: 2px solid #d0d8e0; }
+        .order-step.red { border-left-color: #c0392b; }
+        .order-step.orange { border-left-color: #d48c2c; }
+        .order-step.green { border-left-color: #1d8b4e; }
+        .full-width { grid-column: 1 / -1; }
+        .result-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; }
+        .result-box { 
+            background: white; 
+            border: 1px solid var(--border); 
+            border-radius: 12px; 
+            padding: 10px; 
+            text-align: center; 
+        }
+        .dark-mode .result-box { background: #2f323a; }
+        .result-box .value { font-size: 1.5rem; font-weight: 700; }
+        .value.orange { color: #d48c2c; }
+        .value.red { color: #c0392b; }
+        .value.purple { color: #7c4d9e; }
+        .calc-box { 
+            background: #f2f5f9; 
+            padding: 8px 10px; 
+            border-radius: 10px; 
+            font-size: 0.75rem; 
+            font-family: 'Courier New', monospace; 
+            margin: 4px 0; 
+        }
+        .dark-mode .calc-box { background: #3a3e47; }
+        .dose-tag { 
+            background: #fff6e8; 
+            border: 1px solid #f0d9a0; 
+            padding: 2px 10px; 
+            border-radius: 30px; 
+            font-weight: 700; 
+            display: inline-block; 
+            font-size: 0.75rem; 
+        }
+        .dark-mode .dose-tag { background: #3a3525; }
+        .label-eu { 
+            background: #003399; 
+            color: #ffcc00; 
+            padding: 0 8px; 
+            border-radius: 30px; 
+            font-size: 0.6rem; 
+            font-weight: 700; 
+            display: inline-block; 
+        }
+        .label-warn { 
+            background: #c0392b; 
+            color: white; 
+            padding: 0 8px; 
+            border-radius: 30px; 
+            font-size: 0.6rem; 
+            font-weight: 700; 
+            display: inline-block; 
+        }
+        .label-spot { 
+            background: #d5f5e3; 
+            color: #1a6e3e; 
+            padding: 0 8px; 
+            border-radius: 30px; 
+            font-size: 0.6rem; 
+            font-weight: 700; 
+            display: inline-block; 
+        }
+        .label-salt {
+            background: #e67e22;
+            color: white;
+            padding: 0 8px;
+            border-radius: 30px;
+            font-size: 0.6rem;
+            font-weight: 700;
+            display: inline-block;
+        }
+        .wean-table { width: 100%; font-size: 0.7rem; }
+        .wean-table td { padding: 6px; text-align: left; }
+        .wean-success { background: #e6f5ed; }
+        .dark-mode .wean-success { background: #254530; }
+        .wean-fail { background: #fff0ee; }
+        .dark-mode .wean-fail { background: #4a2525; }
+        .modal { 
+            display: none; 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            background: rgba(0,0,0,0.4); 
+            z-index: 1000; 
+            justify-content: center; 
+            align-items: center; 
+        }
+        .modal-content { 
+            background: white; 
+            padding: 24px; 
+            border-radius: 20px; 
+            max-width: 750px; 
+            max-height: 85vh; 
+            overflow-y: auto; 
+            box-shadow: 0 20px 60px rgba(0,0,0,0.25); 
+        }
+        .dark-mode .modal-content { background: #2b2e36; color: #e0e4ea; }
+        .modal-close { 
+            float: right; 
+            background: #c0392b; 
+            color: white; 
+            border: none; 
+            border-radius: 50%; 
+            width: 32px; 
+            height: 32px; 
+            cursor: pointer; 
+            font-size: 1.2rem; 
+            line-height: 32px; 
+            text-align: center; 
+        }
+        .modal-close:focus-visible {
+            outline: 3px solid #c0392b;
+            outline-offset: 2px;
+        }
+        .detail-btn { 
+            background: #2d7fc1; 
+            color: white; 
+            border: none; 
+            border-radius: 30px; 
+            padding: 2px 12px; 
+            font-size: 0.6rem; 
+            cursor: pointer; 
+            margin-left: 6px; 
+        }
+        .detail-btn:focus-visible {
+            outline: 3px solid #2d7fc1;
+            outline-offset: 2px;
+        }
+        .protocol-box { background: #f2f5f9; border-radius: 12px; padding: 12px; margin: 6px 0; font-size: 0.8rem; }
+        .dark-mode .protocol-box { background: #3a3e47; }
+        .protocol-box ol { margin: 4px 0; padding-left: 20px; }
+        .protocol-box li { margin: 4px 0; }
+        .therapy-card { 
+            background: white; 
+            border: 1px solid var(--border); 
+            border-radius: 12px; 
+            padding: 12px; 
+            margin: 6px 0; 
+        }
+        .dark-mode .therapy-card { background: #2f323a; }
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 0.75rem; }
+        .info-item { 
+            background: white; 
+            padding: 6px; 
+            border-radius: 8px; 
+            border: 1px solid var(--border); 
+            text-align: center; 
+        }
+        .dark-mode .info-item { background: #2f323a; }
+        .info-item strong { display: block; font-size: 0.6rem; color: #5b6f82; }
+        .big-num { font-size: 1.8rem; font-weight: 700; text-align: center; padding: 4px; border-radius: 12px; }
+        .big-num.green { background: #e6f5ed; color: #1a6e3e; }
+        .dark-mode .big-num.green { background: #254530; color: #2ecc71; }
+        .big-num.red { background: #fff0ee; color: #a93226; }
+        .dark-mode .big-num.red { background: #4a2525; color: #e74c3c; }
+        .big-num.orange { background: #fff6e8; color: #d48c2c; }
+        .dark-mode .big-num.orange { background: #3a3525; color: #f39c12; }
+        .strategy-card { border-radius: 16px; padding: 16px; margin: 12px 0; }
+        .undercorrection { background: #fffcf0; border: 2px solid #f0d9a0; border-left: 6px solid #d48c2c; }
+        .dark-mode .undercorrection { background: #3a3525; }
+        .overcorrection { background: #fff6f6; border: 2px solid #f5c6cb; border-left: 6px solid #c0392b; }
+        .dark-mode .overcorrection { background: #382525; }
+        .formula-highlight { 
+            background: #f2f5f9; 
+            border: 1px solid #d0d8e0; 
+            border-radius: 10px; 
+            padding: 8px 12px; 
+            font-family: 'Courier New', monospace; 
+            font-size: 0.85rem; 
+            white-space: pre-wrap; 
+            line-height: 1.6; 
+            margin: 4px 0; 
+        }
+        .dark-mode .formula-highlight { background: #3a3e47; }
+        .flex { display: flex; gap: 8px; flex-wrap: wrap; }
+        .gap-2 { gap: 6px; }
+        .mt-2 { margin-top: 6px; }
+        .mb-1 { margin-bottom: 4px; }
+        .text-muted { color: #5b6f82; font-size: 0.7rem; }
+        .dark-mode .text-muted { color: #8b95a5; }
+        .na-big { font-size: 1.3rem; font-weight: 700; }
+        .fluid-advice { font-size: 0.8rem; padding: 8px 12px; border-radius: 10px; margin: 4px 0; }
+        .fluid-advice.standard { background: #e8f0fe; border-left: 4px solid #2d7fc1; }
+        .dark-mode .fluid-advice.standard { background: #252d38; }
+        .fluid-advice.relaxed { background: #e6f5ed; border-left: 4px solid #1d8b4e; }
+        .dark-mode .fluid-advice.relaxed { background: #254530; }
+        .fluid-advice.furst { background: #f7f3ff; border-left: 4px solid #7c4d9e; }
+        .dark-mode .fluid-advice.furst { background: #2f2938; }
+        .fluid-advice.integrated { background: #eaf7f0; border-left: 4px solid #1a6e3e; }
+        .dark-mode .fluid-advice.integrated { background: #1a3a2a; }
+        .furst-integrated { background: #f0faf5; border: 2px solid #1d8b4e; border-radius: 12px; padding: 10px; margin-top: 6px; }
+        .dark-mode .furst-integrated { background: #253830; }
+        .furst-integrated h4 { color: #1a6e3e; margin: 0 0 4px 0; }
+        .dark-mode .furst-integrated h4 { color: #2ecc71; }
+        
+        .urea-calc-highlight {
+            background: linear-gradient(135deg, #f0faf5, #e6f5ed);
+            border: 2px solid #1d8b4e;
+            border-radius: 12px;
+            padding: 12px;
+            margin: 8px 0;
+            font-size: 0.75rem;
+        }
+        .dark-mode .urea-calc-highlight {
+            background: linear-gradient(135deg, #1a3a2a, #254530);
+            border-color: #2ecc71;
+        }
+
+        .salt-calc-section {
+            background: linear-gradient(135deg, #fff8f0 0%, #fef5e7 100%);
+            border: 1px solid #f5cba7;
+            border-radius: 12px;
+            padding: 12px;
+            margin-top: 8px;
+        }
+        .salt-result-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 6px;
+            font-size: 0.7rem;
+            margin-top: 8px;
+        }
+        .salt-result-item {
+            background: white;
+            padding: 8px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid #f0d9a0;
+        }
+        .dark-mode .salt-result-item { background: #2f323a; border-color: #4a4f58; }
+        .salt-result-item strong { display: block; font-size: 0.6rem; color: #7d5a1c; }
+        .dark-mode .salt-result-item strong { color: #f0c060; }
+        .salt-result-item .val { font-size: 1rem; font-weight: 700; }
+        .salt-na-warn { color: #c0392b; }
+        .salt-na-ok { color: #1d8b4e; }
+        .salt-na-caution { color: #d48c2c; }
+        
+        .tooltip-trigger {
+            cursor: help;
+            border-bottom: 1px dotted #5b6f82;
+            position: relative;
+            display: inline-block;
+        }
+        .tooltip-trigger:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+        .tooltip-text {
+            visibility: hidden;
+            opacity: 0;
+            width: 280px;
+            background: #1e2a3a;
+            color: white;
+            text-align: left;
+            border-radius: 8px;
+            padding: 8px 12px;
+            position: absolute;
+            z-index: 10;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -140px;
+            font-size: 0.65rem;
+            font-weight: normal;
+            text-transform: none;
+            letter-spacing: normal;
+            transition: opacity 0.2s;
+            pointer-events: none;
+        }
+        .dark-mode .tooltip-text { background: #4a4f58; }
+        .tooltip-text::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -5px;
+            border-width: 5px;
+            border-style: solid;
+            border-color: #1e2a3a transparent transparent transparent;
+        }
+        .dark-mode .tooltip-text::after { border-color: #4a4f58 transparent transparent transparent; }
+
+        .d5w-step-table {
+            width: 100%;
+            font-size: 0.7rem;
+            margin-top: 8px;
+            border-collapse: collapse;
+        }
+        .d5w-step-table td {
+            padding: 6px 8px;
+            border: 1px solid #edf2f7;
+            text-align: left;
+            vertical-align: top;
+        }
+        .d5w-step-table .step-num {
+            font-weight: 700;
+            color: #c0392b;
+            width: 30px;
+            text-align: center;
+        }
+        .d5w-step-table .step-formula {
+            font-family: 'Courier New', monospace;
+            font-size: 0.7rem;
+            background: #fef5f5;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+        .dark-mode .d5w-step-table td { border-color: #4a4f58; }
+        .dark-mode .d5w-step-table .step-formula { background: #3a2525; }
+
+        .signature-block {
+            display: none;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #ccc;
+            page-break-inside: avoid;
+        }
+        .signature-line {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+            font-size: 0.8rem;
+        }
+        .signature-line .sig-item {
+            flex: 1;
+            border-top: 1px solid #000;
+            padding-top: 6px;
+            margin-right: 40px;
+            text-align: center;
+        }
+        .signature-line .sig-item:last-child {
+            margin-right: 0;
+        }
+
+        .graph-y-label {
+            font-size: 8px;
+            fill: #5b6f82;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+        }
+        .graph-y-grid {
+            stroke: #edf2f7;
+            stroke-width: 0.5;
+            stroke-dasharray: 3,3;
+        }
+        .dark-mode .graph-y-grid { stroke: #3a3e47; }
+
+        .guidelines-ref {
+            background: #f0f4fa;
+            border: 1px solid #003399;
+            border-radius: 10px;
+            padding: 10px;
+            margin: 12px 0;
+            font-size: 0.7rem;
+        }
+        .dark-mode .guidelines-ref {
+            background: #1a2530;
+            border-color: #2d7fc1;
+        }
+        .guidelines-ref h4 {
+            color: #003399;
+            margin: 0 0 4px 0;
+            font-size: 0.75rem;
+        }
+        .dark-mode .guidelines-ref h4 { color: #5dade2; }
+
+        @media print {
+            body { background: white; padding: 0; font-size: 9pt; }
+            .container { box-shadow: none; max-width: 100%; padding: 8px; }
+            .btn, .strategy-tabs, .correction-choice, .dark-mode-toggle { display: none !important; }
+            .card { break-inside: avoid; border: 1px solid #ccc; margin-bottom: 8px; padding: 8px; }
+            .layout { display: block; }
+            .layout > * { width: 100%; margin-bottom: 12px; }
+            .modal { display: none !important; }
+            table { font-size: 0.55rem; }
+            .rescue-detail { font-size: 0.5rem; }
+            .age-calculator-section { break-inside: avoid; }
+            .age-calc-btn { display: none !important; }
+            .signature-block { display: block !important; }
+            .table-box { max-height: none !important; overflow-y: visible !important; }
+            .graph-wrapper { break-inside: avoid; page-break-inside: avoid; }
+            .graph-svg { height: 220px; }
+            th { background: #1e2a3a !important; color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .row-danger { background: #fff0ee !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .row-warning { background: #fff6e8 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .row-success { background: #e6f5ed !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .inp-na { border: 1px solid #ccc; background: white; }
+            input, select { border: 1px solid #ccc; }
+            .age-input-group input { border: 1px solid #ccc; }
+            .dark-mode-toggle { display: none !important; }
+            .layout { display: block; }
+            .layout > div { width: 100%; margin-bottom: 12px; }
+            .full-width { grid-column: auto; }
+        }
+        
+        @media (max-width: 600px) { 
+            .container { padding: 10px; } 
+            .layout { grid-template-columns: 1fr; } 
+            .inp-na { width: 50px; font-size: 0.9rem; }
+            .table-box { max-height: 300px; }
+            .rescue-detail { font-size: 0.6rem; }
+            .ods-checklist { grid-template-columns: 1fr; }
+            .age-input-row { flex-direction: column; }
+            .age-calc-btn { width: 100%; }
+            .salt-result-row { grid-template-columns: 1fr 1fr; }
+        }
+
+        .confirm-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+        .confirm-dialog {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 500px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        .dark-mode .confirm-dialog { background: #2b2e36; color: #e0e4ea; }
+        .confirm-dialog .btn { margin: 4px; }
+        
+        #age.age-synced {
+            border-color: #1d8b4e !important;
+            background: #f0faf5 !important;
+            box-shadow: 0 0 0 3px rgba(29, 139, 78, 0.1) !important;
+        }
+        .dark-mode #age.age-synced {
+            background: #1a3a2a !important;
+            border-color: #2ecc71 !important;
+        }
+
+        .attending-input {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            margin-top: 4px;
+            flex-wrap: wrap;
+        }
+        .attending-input label { margin: 0; font-size: 0.6rem; }
+        .attending-input input { flex: 1; min-width: 150px; padding: 6px 10px; font-size: 0.75rem; }
+        @media print {
+            .attending-input input { border: none; background: transparent; padding: 0; font-size: 0.8rem; }
+        }
+
+        *:focus-visible {
+            outline: 3px solid #2d7fc1;
+            outline-offset: 2px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>
+        🧂 Hyponatremia Protocol
+        <small>US Guidelines 2023 · Watson TBW · ODS · DDAVP Clamp</small>
+        <span class="us-guidelines-badge" aria-label="United States clinical practice guidelines 2023">🇺🇸 US GUIDELINES 2023</span>
+        <button class="dark-mode-toggle" onclick="toggleDarkMode()" title="Toggle dark mode for night shift use" aria-label="Toggle dark mode">🌙 Dark</button>
+        <button class="btn btn-blue" onclick="printProtocol()" style="font-size:0.65rem;padding:4px 12px;margin-left:8px;" title="Print concise clinical summary" aria-label="Print protocol">🖨️ Print</button>
+    </h1>
+    <div class="subtitle">
+        <span>🚨 Bolus / 💧 Steady</span>
+        <span>🛡️ Conservative (+6-8) / 🎯 Regular (+8 max)</span>
+        <span>📈 Na⁺ trajectory</span>
+        <span>🔑 K⁺ guided</span>
+        <span>📋 Sterns 2023 · Rondon-Berrios 2020</span>
+    </div>
+
+    <div class="guidelines-ref">
+        <h4>📚 US Guidelines 2023 — Key Principles</h4>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;font-size:0.7rem;">
+            <div><strong>🎯 Correction Limit:</strong> ≤8 mmol/L in first 24h (Sterns NEJM 2023; Verbalis Am J Med 2013)</div>
+            <div><strong>🛡️ High ODS Risk:</strong> ≤6 mmol/L in first 24h (Rondon-Berrios CJASN 2020; Sterns KI 2015)</div>
+            <div><strong>⚠️ ODS Prevention:</strong> Correct K⁺ first, DDAVP clamp for overcorrection (Sood CJASN 2013)</div>
+        </div>
+        <div style="font-size:0.6rem;color:#5b6f82;margin-top:4px;">
+            References: Sterns RH. NEJM 2023;378(3):267-277 | Verbalis JG et al. Am J Med 2013;126(10 Suppl 1):S1-S42 | 
+            Rondon-Berrios H et al. CJASN 2020;15(2):276-284 | Sood L et al. CJASN 2013;8(2):308-313 |
+            MacMillan TE, Cavalcanti RB. CJKHD 2018;5:1-8 | Spasovski G et al. EJE 2014;170(3):G1-G47
+        </div>
+    </div>
+
+    <div class="age-calculator-section" role="region" aria-label="Patient age calculator">
+        <div class="age-calc-header">
+            🩺 Patient Age Calculator 
+            <span style="font-size:0.7rem;font-weight:400;color:#5b7d93;">— auto-fills into protocol</span>
+            <span class="age-auto-fill-indicator" id="ageSyncBadge" style="display:none;" aria-live="polite">✅ Synced</span>
+        </div>
+        <div class="age-input-row">
+            <div class="age-input-group">
+                <label for="dobInput">📅 Date of Birth</label>
+                <input type="text" id="dobInput" placeholder="YYYY-MM-DD (e.g., 1934-06-15)" autocomplete="off" aria-label="Date of birth in YYYY-MM-DD format">
+                <span class="hint-text">Format: year-month-day</span>
+            </div>
+            <div class="age-input-group">
+                <label for="yearInput">📆 Year of Birth</label>
+                <input type="text" id="yearInput" placeholder="e.g., 1934" autocomplete="off" aria-label="Year of birth as 4-digit number">
+                <span class="hint-text">4-digit year for verification</span>
+            </div>
+            <button class="age-calc-btn" onclick="calculateAgeAndSync()" aria-label="Calculate patient age from date of birth">🧮 Calculate Age</button>
+        </div>
+        <div class="age-error" id="ageError" role="alert"></div>
+        <div class="age-result-display" id="ageResult" aria-live="polite">
+            <div class="age-big-number" id="ageBigNumber">—</div>
+            <div class="age-details">
+                <div id="ageDetailText">Enter dates and click Calculate</div>
+                <div style="font-size:0.7rem;color:#1a6e3e;margin-top:2px;" id="ageSyncMsg"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="clinicalAlertsBanner" style="display:none;" role="alert"></div>
+
+    <div class="layout">
+        <div>
+            <div class="card">
+                <h3>👤 Patient & TBW</h3>
+                <label for="sex">Sex</label><select id="sex"><option value="male">Male</option><option value="female" selected>Female</option></select>
+                <div class="row"><div><label for="age">Age <span style="font-size:0.6rem;color:#1a6e3e;">(auto from calculator)</span></label><input type="number" id="age" value="58" min="0" max="120" aria-label="Patient age in years"></div><div><label for="weight">Weight (kg)</label><input type="number" id="weight" value="62" min="20" max="200" aria-label="Patient weight in kilograms"></div></div>
+                <div class="row"><div><label for="height">Height (cm)</label><input type="number" id="height" value="162" min="100" max="250" aria-label="Patient height in centimeters"></div></div>
+                <div class="mt-2">
+                    <strong>TBW (Watson):</strong> 
+                    <span id="tbwDisplay" style="color:#2d7fc1;">31.0 L</span>
+                    <span class="tooltip-trigger" style="font-size:0.6rem;margin-left:4px;">ⓘ
+                        <span class="tooltip-text">Watson formula: Sex-specific anthropometric calculation using age, height, and weight. More accurate than 0.5×/0.6× estimates.</span>
+                    </span>
+                </div>
+                <div class="text-muted" id="tbwFormula"></div>
+            </div>
+
+            <div class="card">
+                <h3>🎚️ Initial Na⁺ & K⁺</h3>
+                <label for="naSlider">Serum Na⁺ (mmol/L)</label>
+                <input type="range" id="naSlider" min="100" max="130" value="108" step="0.5" aria-label="Initial serum sodium level">
+                <div style="text-align:center;font-size:1.8rem;font-weight:700;"><span id="naDisplay">108.0</span> mmol/L</div>
+                <div class="row"><div><label for="kLevel">Serum K⁺ (mmol/L)</label><input type="number" id="kLevel" value="3.2" step="0.1" min="2.0" max="6.0" aria-label="Serum potassium level"></div></div>
+                <div id="kAdvice" style="font-size:0.75rem;padding:6px 10px;border-radius:10px;margin-top:4px;"></div>
+                <div id="naKcouplingAdvice" style="font-size:0.7rem;padding:4px 8px;border-radius:8px;margin-top:4px;display:none;"></div>
+                <label for="timing">Duration</label><select id="timing"><option value="chronic" selected>Chronic (>48h)</option><option value="acute">Acute (<48h)</option></select>
+                <label for="symptoms">Symptoms</label><select id="symptoms"><option value="severe">Severe (seizure, coma)</option><option value="moderate" selected>Moderate (confusion)</option><option value="mild">Mild / Asymptomatic</option></select>
+                <div class="mt-2"><strong>Target:</strong> <span style="color:#1d8b4e;" id="targetDisplay">Na⁺ 126 @ 48h → 128-130 @ 72h</span></div>
+            </div>
+
+            <div class="card card-ods">
+                <h3 style="color:#c0392b;">⚠️ ODS Risk Factors <span class="label-warn">CHECK</span></h3>
+                <div class="ods-checklist">
+                    <div class="ods-check-item" id="odsItem1"><input type="checkbox" id="odsNa105"><label for="odsNa105" style="display:inline;font-weight:400;text-transform:none;margin:0;">Na⁺ &lt;105</label></div>
+                    <div class="ods-check-item risk-present" id="odsItem2"><input type="checkbox" id="odsHypoK" checked><label for="odsHypoK" style="display:inline;font-weight:400;text-transform:none;margin:0;">Hypokalemia (K⁺ &lt;3.5)</label></div>
+                    <div class="ods-check-item" id="odsItem3"><input type="checkbox" id="odsMalnutrition"><label for="odsMalnutrition" style="display:inline;font-weight:400;text-transform:none;margin:0;">Malnutrition</label></div>
+                    <div class="ods-check-item" id="odsItem4"><input type="checkbox" id="odsAlcohol"><label for="odsAlcohol" style="display:inline;font-weight:400;text-transform:none;margin:0;">Alcohol Use</label></div>
+                    <div class="ods-check-item" id="odsItem5"><input type="checkbox" id="odsLiver"><label for="odsLiver" style="display:inline;font-weight:400;text-transform:none;margin:0;">Liver Disease</label></div>
+                    <div class="ods-check-item" id="odsItem6"><input type="checkbox" id="odsThiazide"><label for="odsThiazide" style="display:inline;font-weight:400;text-transform:none;margin:0;">Thiazide Use</label></div>
+                    <div class="ods-check-item" id="odsItem7"><input type="checkbox" id="odsElderly"><label for="odsElderly" style="display:inline;font-weight:400;text-transform:none;margin:0;">Elderly (>65)</label></div>
+                    <div class="ods-check-item" id="odsItem8"><input type="checkbox" id="odsHypoxia"><label for="odsHypoxia" style="display:inline;font-weight:400;text-transform:none;margin:0;">Hypoxemia</label></div>
+                </div>
+                <div id="odsRiskBanner" style="display:none;"></div>
+                <div id="odsRiskAdjustment" style="font-size:0.75rem;margin-top:4px;"></div>
+            </div>
+
+            <div class="card">
+                <h3>🩺 Strategy</h3>
+                <div class="strategy-tabs" role="tablist">
+                    <div class="strategy-tab active-bolus" id="tabBolus" onclick="setStrategy('bolus')" role="tab" aria-selected="true" tabindex="0" aria-label="Bolus strategy">🚨<br><strong>Bolus</strong></div>
+                    <div class="strategy-tab" id="tabSteady" onclick="setStrategy('steady')" role="tab" aria-selected="false" tabindex="0" aria-label="Steady infusion strategy">💧<br><strong>Steady</strong></div>
+                </div>
+                <div id="strategyMsg" class="alert alert-red" style="margin-top:6px;font-size:0.75rem;padding:8px 12px;"><strong>🚨 BOLUS ACTIVE</strong></div>
+                <div id="bolusRecommendation" style="font-size:0.7rem;color:#5b6f82;margin-top:4px;"></div>
+            </div>
+
+            <div class="card" style="border:2px solid #d0d8e0;">
+                <h3>🎯 Correction Pace <span id="correctionPaceBadge" class="chosen-indicator regular-chosen">REGULAR</span></h3>
+                <div class="correction-choice">
+                    <div class="correction-option regular active" id="paceRegular" onclick="setCorrectionPace('regular')" tabindex="0" aria-label="Regular correction pace, maximum 8 mmol/L in 24 hours">
+                        <span class="title">🎯 Regular</span>
+                        <span class="sub">24h max: +8 mmol/L</span>
+                        <span class="sub" id="regularTargetLabel">108 → 116</span>
+                    </div>
+                    <div class="correction-option conservative" id="paceConservative" onclick="setCorrectionPace('conservative')" tabindex="0" aria-label="Conservative correction pace, maximum 6 mmol/L in 24 hours for high ODS risk">
+                        <span class="title">🛡️ Conservative</span>
+                        <span class="sub">24h max: +6 mmol/L (High ODS)</span>
+                        <span class="sub" id="conservativeTargetLabel">108 → 114</span>
+                    </div>
+                </div>
+                <div id="paceMsg" class="text-muted" style="margin-top:4px;"></div>
+            </div>
+        </div>
+
+        <div id="middleCol"></div>
+
+        <div>
+            <div class="card card-blue"><h3>💧 Phase 1 (0→24h)</h3><button onclick="debouncedUpdate()" class="btn btn-blue btn-block" aria-label="Calculate phase 1 infusion">🔄 Calculate</button><div id="infusionResult" class="mt-2"></div></div>
+            <div class="card card-green"><h3>🌿 Phase 2 (24→48h)</h3>
+                <div class="row"><div><label for="maintNa48">Na⁺ 24h</label><input type="number" id="maintNa48" value="116" aria-label="Sodium level at 24 hours"></div><div><label for="maintTarget72">Target 48h</label><input type="number" id="maintTarget72" value="126" min="120" max="135" aria-label="Target sodium at 48 hours"></div></div>
+                <button onclick="debouncedUpdate()" class="btn btn-green btn-block" aria-label="Calculate phase 2 infusion">🌿 Calculate</button><div id="maintenanceResult" class="mt-2"></div>
+            </div>
+            <div class="card card-green"><h3>🌿 Phase 3 (48→72h)</h3>
+                <div class="row"><div><label for="maintNa72">Na⁺ 48h</label><input type="number" id="maintNa72" value="126" aria-label="Sodium level at 48 hours"></div><div><label for="maintTarget72b">Target 72h</label><input type="number" id="maintTarget72b" value="128" min="120" max="135" aria-label="Target sodium at 72 hours"></div></div>
+                <button onclick="debouncedUpdate()" class="btn btn-green btn-block" aria-label="Calculate phase 3 infusion">🌿 Calculate</button><div id="maintenanceResult72" class="mt-2"></div>
+            </div>
+            <div class="card card-ddavp" id="ddavpActivationCard">
+                <h3 style="color:#7c4d9e;">💉 DDAVP Clamp</h3>
+                <div id="ddavpStatus" style="font-size:0.7rem;color:#5b6f82;margin-bottom:6px;">Status: Inactive</div>
+                <button class="btn btn-purple btn-block" onclick="activateDdavpClamp()" id="ddavpActivateBtn" aria-label="Activate DDAVP clamp">💉 Activate DDAVP Clamp</button>
+                <div id="ddavpActiveInfo" style="display:none;margin-top:6px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0;">
+        <div class="card" style="border-left:5px solid #c0392b;background:#fff6f6;">
+            <h3 style="color:#c0392b;">🛑 Overcorrection Rescue</h3>
+            <div style="font-size:0.8rem;">
+                <span class="tooltip-trigger">❶ STOP 3%<span class="tooltip-text">Immediately discontinue all hypertonic saline.</span></span> | 
+                <span class="tooltip-trigger">❷ D5W<span class="tooltip-text">Calculated: (Excess Na⁺ × TBW) ÷ Target Na⁺ × 1000 mL. Titrate to SERUM Na⁺, NOT urine output (Sood 2013).</span></span> | 
+                ❸ DDAVP 1-2 mcg IV | ❹ Recheck q1h | ❺ Titrate to Na⁺, not UOP
+            </div>
+        </div>
+        <div class="card" style="border-left:5px solid #d48c2c;background:#fffcf0;">
+            <h3 style="color:#d48c2c;">⚡ Undercorrection Rescue</h3>
+            <div style="font-size:0.8rem;">≥1 below target: ↑ rate/bolus | 1-3: Aggressive | >3: Bolus + ↑ rate</div>
+        </div>
+    </div>
+
+    <div id="summaryAlert" class="alert alert-blue"></div>
+
+    <div class="graph-wrapper">
+        <h3 style="margin:0 0 2px 0;">📈 Na⁺ Trajectory — <span style="font-size:0.75rem;color:#003399;">US Guidelines: ≤8 mmol/L/24h (Regular) | ≤6 mmol/L/24h (High ODS Risk)</span></h3>
+        <div class="legend-row">
+            <span class="legend-item"><span class="legend-line" style="background:#2d7fc1;"></span> Target</span>
+            <span class="legend-item"><span class="legend-dash" style="border-color:#c0392b;"></span> Upper (8 mmol/L/24h)</span>
+            <span class="legend-item"><span class="legend-dash" style="border-color:#d48c2c;"></span> Lower (6 mmol/L/24h)</span>
+            <span class="legend-item"><span style="color:#c0392b;">●</span> Actual</span>
+            <span class="legend-item" id="paceLegend" style="display:none;"><span class="legend-dash" style="border-color:#7c4d9e;"></span> Cons. Ref (+6)</span>
+            <span class="legend-item" id="ddavpLegend" style="display:none;"><span style="color:#7c4d9e;">⬥</span> DDAVP</span>
+        </div>
+        <svg class="graph-svg" id="graphSvg" viewBox="0 0 900 260" role="img" aria-label="Sodium trajectory graph"></svg>
+    </div>
+
+    <div class="card">
+        <h3>📊 Serial Na⁺ Tracking — <span id="tablePaceLabel" style="color:#d48c2c;">🎯 Regular (≤8 mmol/L/24h)</span></h3>
+        <div class="table-box" id="tableScrollBox"><table role="grid" aria-label="Serial sodium tracking table"><thead><tr><th>Time</th><th>Hr</th><th>Target Na⁺</th><th>Upper Limit</th><th>Lower Limit</th><th>Actual Na⁺</th><th>Δ</th><th>Status</th><th style="min-width:520px;">📋 Detailed Orders</th></tr></thead><tbody id="tableBody"></tbody></table></div>
+        <div style="margin-top:8px;" class="no-print-buttons">
+            <button onclick="debouncedUpdate()" class="btn btn-green" aria-label="Refresh table">📊 Refresh</button> 
+            <button onclick="clearData()" class="btn btn-orange" aria-label="Clear all data">🗑️ Clear</button>
+            <button onclick="saveToStorage()" class="btn btn-blue" style="font-size:0.7rem;" aria-label="Save to local storage">💾 Save</button>
+            <button onclick="loadFromStorage()" class="btn btn-purple" style="font-size:0.7rem;" aria-label="Load from local storage">📂 Load</button>
+        </div>
+    </div>
+
+    <div class="card card-purple"><h3 style="color:#7c4d9e;">💧 Furst & Second-Line <span style="font-size:0.7rem;font-weight:400;color:#5b6f82;">— with urea-integrated fluid advice</span></h3>
+        <div style="background:#f0faf5;border:1px solid #b5dec9;border-radius:12px;padding:10px;margin-bottom:6px;">
+            <h4 style="color:#1a6e3e;">🔬 SPOT Urine <span class="label-spot">SINGLE VOID</span></h4>
+            <div class="row"><div><label for="furstUNa">Urine Na⁺</label><input type="number" id="furstUNa" value="85" aria-label="Urine sodium concentration"></div><div><label for="furstUK">Urine K⁺</label><input type="number" id="furstUK" value="40" aria-label="Urine potassium concentration"></div><div><label for="furstPNa">Plasma Na⁺</label><input type="number" id="furstPNa" value="108" aria-label="Plasma sodium concentration"></div></div>
+        </div>
+        <div style="background:#f2f7ff;border:1px solid #c5d9f0;border-radius:12px;padding:10px;margin-bottom:6px;">
+            <h4 style="color:#1a3f5c;">🪣 24h Collection <span class="label-24h" style="background:#d6eaf8;color:#1a5276;padding:0 8px;border-radius:30px;font-size:0.6rem;font-weight:700;">OPTIONAL</span></h4>
+            <div class="row"><div><label for="furstVol">24h Urine Vol</label><input type="number" id="furstVol" value="1400" aria-label="24 hour urine volume in mL"></div><div><label for="furstIns">Insensible Loss</label><input type="number" id="furstIns" value="800" aria-label="Insensible fluid loss in mL"></div></div>
+            <div class="row mt-2"><div><label for="urineOsm">Urine Osm (mOsm/kg)</label><input type="number" id="urineOsm" value="350" min="50" max="1200" aria-label="Urine osmolarity"></div><div><label for="ureaDose">Urea Dose (g/d)</label><input type="number" id="ureaDose" value="30" min="0" max="60" step="5" aria-label="Urea dose in grams per day"></div></div>
+        </div>
+        <button onclick="debouncedUpdate()" class="btn btn-purple btn-block no-print-buttons" aria-label="Calculate Furst ratio">🧮 Calculate Furst</button>
+        <div id="furstResult" class="mt-2"></div>
+        <div id="furstDetails" class="mt-1"></div>
+        <div id="ureaOsmClearance" class="urea-calc-highlight" style="display:none;"></div>
+        <div id="furstFluidIntegration" class="furst-integrated" style="display:none;margin-top:8px;">
+            <h4 style="color:#1a6e3e;">💧 Integrated Fluid Recommendation</h4>
+            <div id="furstFluidAdvice" class="fluid-advice standard"></div>
+        </div>
+    </div>
+
+    <div class="card full-width" style="border-left:5px solid #c0392b;margin-top:10px;background:#fffcfc;">
+        <h2 style="color:#c0392b;">💊 Second-Line & Third-Line Therapy</h2>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+            <div class="therapy-card" style="border-left:4px solid #7c4d9e;">
+                <h4 style="color:#7c4d9e;">Urea <span class="label-eu">US GUIDELINES</span></h4>
+                <p><span class="dose-tag">15-30g BID</span> | Max 60g/d | $5-10/d | No ODS risk ✅</p>
+                <div style="font-size:0.7rem;color:#1a6e3e;margin-top:4px;background:#e6f5ed;padding:6px 10px;border-radius:8px;">
+                    <strong>💧 Urea osmotic diuresis:</strong> 30g urea = 500 mmol → at urine osm 350 mOsm/kg = <strong>~1429 mL obligate water loss</strong>
+                </div>
+                <div style="margin-top:6px;display:flex;align-items:center;gap:6px;font-size:0.75rem;">
+                    <input type="checkbox" id="ureaTherapy" onchange="updateFluidAdvice(); debouncedUpdate();" aria-label="Urea therapy started">
+                    <label for="ureaTherapy" style="display:inline;text-transform:none;font-weight:600;margin:0;color:#1a6e3e;">✅ Urea started — adjust fluid restriction</label>
+                </div>
+            </div>
+            <div class="therapy-card" style="border-left:4px solid #2d7fc1;">
+                <h4 style="color:#2d7fc1;">Tolvaptan <span class="label-warn">HOSPITAL ONLY</span></h4>
+                <p><span class="dose-tag">15mg daily</span> | Max 60mg/d | $300-500/d | Black Box ⚠️</p>
+                <div style="font-size:0.7rem;color:#922b21;margin-top:4px;background:#fff0ee;padding:6px 10px;border-radius:8px;">
+                    <strong>⚠️ Fluid restriction:</strong> Must maintain <strong>strict 500-800 mL/d</strong>
+                </div>
+            </div>
+            <div class="therapy-card card-salt" style="border-left:4px solid #e67e22;">
+                <h4 style="color:#e67e22;">🧂 Salt Tablets <span class="label-salt">THIRD-LINE</span></h4>
+                <p><span class="dose-tag">1-2g TID-QID</span> | Max 8g/d | $1-2/d | Outpatient ✅</p>
+                <div style="font-size:0.7rem;color:#7d5a1c;margin-top:4px;background:#fff8f0;padding:6px 10px;border-radius:8px;">
+                    <strong>🧂 1g NaCl = 17.1 mmol Na⁺</strong>
+                </div>
+                <div style="margin-top:6px;display:flex;align-items:center;gap:6px;font-size:0.75rem;">
+                    <input type="checkbox" id="saltTherapy" onchange="toggleSaltCalculator(); debouncedUpdate();" aria-label="Salt tablets therapy started">
+                    <label for="saltTherapy" style="display:inline;text-transform:none;font-weight:600;margin:0;color:#e67e22;">🧂 Salt tablets started</label>
+                </div>
+            </div>
+        </div>
+        <div id="fluidAdviceBanner" class="fluid-advice standard" style="margin-top:8px;">
+            <strong>💧 Fluid restriction:</strong> 500-1000 mL/d (standard)
+        </div>
+        
+        <div id="saltCalcContainer" style="display:none;margin-top:12px;">
+            <div class="salt-calc-section">
+                <h4 style="color:#e67e22;margin:0 0 8px 0;">🧂 Salt Tablet Water Loss & Na⁺ Rise Calculator</h4>
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+                    <div class="age-input-group"><label for="saltIntake" style="font-size:0.6rem;">Salt Intake (g NaCl/day)</label><input type="number" id="saltIntake" value="4" min="0" max="100" step="0.5" style="font-size:0.85rem;" aria-label="Salt intake in grams per day"></div>
+                    <div class="age-input-group"><label for="saltUosm" style="font-size:0.6rem;">Urine Osm (mOsm/kg)</label><input type="number" id="saltUosm" value="350" min="50" max="1200" style="font-size:0.85rem;" aria-label="Urine osmolarity for salt calculation"></div>
+                    <div class="age-input-group"><label for="saltBaselineNa" style="font-size:0.6rem;">Baseline Na⁺</label><input type="number" id="saltBaselineNa" value="108" min="100" max="160" step="0.5" style="font-size:0.85rem;" aria-label="Baseline serum sodium"></div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:6px;">
+                    <div class="age-input-group"><label for="saltWaterIntake" style="font-size:0.6rem;">Water Intake (L/d)</label><input type="number" id="saltWaterIntake" value="0.5" min="0" max="5" step="0.1" style="font-size:0.85rem;" aria-label="Water intake with salt tablets"></div>
+                    <div class="age-input-group"><label for="saltInsensible" style="font-size:0.6rem;">Insensible Loss (mL/d)</label><input type="number" id="saltInsensible" value="800" min="300" max="2000" step="50" style="font-size:0.85rem;" aria-label="Insensible fluid loss"></div>
+                    <div class="age-input-group" style="display:flex;align-items:flex-end;"><button class="btn btn-orange btn-block no-print-buttons" onclick="calculateSaltWaterLoss()" style="font-size:0.75rem;padding:8px;" aria-label="Calculate salt water loss">🧮 Calculate</button></div>
+                </div>
+                <div id="saltCalcResult" style="display:none;">
+                    <div class="salt-result-row">
+                        <div class="salt-result-item"><strong>Osmolar Load</strong><div class="val" id="saltOsmLoad" style="color:#d48c2c;">—</div></div>
+                        <div class="salt-result-item"><strong>Obligate Urine Vol</strong><div class="val" id="saltUrineVol" style="color:#c0392b;">—</div></div>
+                        <div class="salt-result-item"><strong>Net Water Loss</strong><div class="val" id="saltWaterLoss" style="color:#c0392b;">—</div></div>
+                    </div>
+                    <div class="salt-result-row">
+                        <div class="salt-result-item"><strong>Na⁺ Load</strong><div class="val" id="saltNaLoad">—</div></div>
+                        <div class="salt-result-item"><strong>Final Na⁺</strong><div class="val" id="saltFinalNa" style="font-size:1.2rem;">—</div></div>
+                        <div class="salt-result-item"><strong>Na⁺ Δ</strong><div class="val" id="saltDeltaNa">—</div></div>
+                    </div>
+                    <div id="saltAlertMsg" style="margin-top:8px;font-size:0.7rem;padding:8px;border-radius:8px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card full-width card-k"><h2 style="color:#d48c2c;">🔑 Potassium (K⁺) Correction — ODS Prevention</h2>
+        <p style="font-size:0.8rem;color:#7d5a1c;margin-bottom:8px;"><strong>Why:</strong> Hypokalemia is an independent ODS risk factor (Rondon-Berrios 2020). Correct K⁺ first, then Na⁺.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+            <div style="background:#fffcf0;border:1px solid #f0d9a0;border-radius:12px;padding:10px;"><h4 style="color:#d48c2c;">🟡 Mild (K⁺ 3.0-3.4)</h4><ul style="font-size:0.75rem;padding-left:16px;"><li>KCl 40 mEq PO BID-TID</li><li>IV KCl 10 mEq/h if NPO</li></ul></div>
+            <div style="background:#fff6e8;border:2px solid #f0d9a0;border-radius:12px;padding:10px;"><h4 style="color:#d48c2c;">🟠 Moderate (K⁺ 2.5-2.9)</h4><ul style="font-size:0.75rem;padding-left:16px;"><li>IV KCl 10-20 mEq/h (central)</li><li><strong>Delay aggressive Na⁺ correction</strong></li></ul></div>
+            <div style="background:#fff0ee;border:2px solid #c0392b;border-radius:12px;padding:10px;"><h4 style="color:#c0392b;">🔴 Severe (K⁺ &lt;2.5)</h4><ul style="font-size:0.75rem;padding-left:16px;"><li><strong>ICU + cardiac monitor</strong></li><li><strong>HOLD Na⁺ correction</strong></li></ul></div>
+        </div>
+    </div>
+
+    <div class="card full-width card-ddavp"><h2 style="color:#7c4d9e;">💉 DDAVP Clamp — Na⁺-Guided Wean (Sood 2013, MacMillan 2018, Rondon-Berrios 2020)</h2>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div style="background:#f7f3ff;border:1px solid #d6c6ea;border-radius:12px;padding:10px;"><h4 style="color:#7c4d9e;">📋 Indications</h4><ul style="font-size:0.75rem;padding-left:16px;"><li>≥2 ODS risk factors</li><li>Na⁺ rising too fast (>8 in 24h)</li><li>Overcorrection rescue</li><li>Prophylactic: high-risk patient</li></ul></div>
+            <div style="background:#fff6f6;border:1px solid #f5c6cb;border-radius:12px;padding:10px;"><h4 style="color:#c0392b;">🚫 Contraindications</h4><ul style="font-size:0.75rem;padding-left:16px;"><li>Primary polydipsia</li><li>Fluid overload / pulmonary edema</li><li>Active coronary ischemia</li></ul></div>
+        </div>
+        <div style="background:#f7f3ff;border:2px solid #7c4d9e;border-radius:16px;padding:14px;margin-top:10px;">
+            <h4 style="color:#7c4d9e;">💉 5-Step Protocol</h4>
+            <div class="protocol-box"><strong>STEP 1:</strong> Confirm indication, baseline Na⁺/K⁺, IV access.</div>
+            <div class="protocol-box"><strong>STEP 2 — Dosing:</strong> <span class="dose-tag">1-2 mcg IV/SC q8-12h</span></div>
+            <div class="protocol-box"><strong>STEP 3 — Fluids:</strong> CALCULATED, not UOP-matched.<br><span style="color:#c0392b;">🛑 OVERcorrected:</span> D5W = (Excess Na⁺ × TBW) ÷ Target Na⁺ × 1000 mL<br><em style="font-size:0.7rem;">⚠️ Do NOT match D5W to UOP. Titrate to SERUM Na⁺.</em></div>
+            <div class="protocol-box"><strong>STEP 4:</strong> Na⁺ q2-4h, K⁺ q4-6h.</div>
+            <div class="protocol-box"><strong>STEP 5 — Na⁺-Guided Wean:</strong> If Na⁺ RISES → <strong style="color:#c0392b;">ABORT</strong>.</div>
+            <table class="wean-table"><thead><tr><th>Na⁺ Response</th><th>Action</th></tr></thead><tbody>
+                <tr class="wean-fail"><td><strong>RISES >1-2</strong></td><td>🛑 ABORT — Resume DDAVP</td></tr>
+                <tr class="wean-success"><td><strong>Stable ±1</strong></td><td>✅ Continue wean</td></tr>
+                <tr><td><strong>DROPS >1-2</strong></td><td>⬇️ Reduce D5W rate</td></tr>
+            </tbody></table>
+        </div>
+    </div>
+
+    <div class="full-width strategy-card undercorrection"><h2 style="color:#d48c2c;">⚡ Strategy 1 — Undercorrection Rescue</h2>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div>
+                <div style="background:#fffcf0;border:1px solid #f0d9a0;border-radius:12px;padding:10px;"><h4 style="color:#d48c2c;">📐 Watson TBW</h4><div class="formula-highlight" id="watsonFormulaDisplay1"></div></div>
+                <div style="background:#fffcf0;border:1px solid #f0d9a0;border-radius:12px;padding:10px;margin-top:6px;">
+                    <div class="row"><div><label for="underNa">Measured Na⁺</label><input type="number" id="underNa" value="112" step="0.1" aria-label="Measured sodium for undercorrection"></div><div><label for="underTarget">Target Na⁺</label><input type="number" id="underTarget" value="117" step="0.1" aria-label="Target sodium for undercorrection"></div></div>
+                    <div class="row mt-2"><div><label for="underHr">Time Point (h)</label><input type="number" id="underHr" value="12" step="0.5" aria-label="Time point in hours"></div></div>
+                    <button onclick="calcUndercorrectionWatson()" class="btn btn-orange btn-block no-print-buttons" style="margin-top:6px;" aria-label="Calculate undercorrection">⚡ Calculate</button>
+                </div>
+            </div>
+            <div><div style="background:white;border:1px solid var(--border);border-radius:12px;padding:10px;min-height:180px;"><h4 style="color:#d48c2c;">📋 Results</h4><div id="undercorrectionWatsonResult"><span class="text-muted">Enter values and click Calculate</span></div></div></div>
+        </div>
+    </div>
+
+    <div class="full-width strategy-card overcorrection"><h2 style="color:#c0392b;">🛑 Strategy 2 — Overcorrection Rescue</h2>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div>
+                <div style="background:#fff6f6;border:1px solid #f5c6cb;border-radius:12px;padding:10px;"><h4 style="color:#c0392b;">📐 Watson TBW</h4><div class="formula-highlight" id="watsonFormulaDisplay2"></div></div>
+                <div style="background:#fff6f6;border:1px solid #f5c6cb;border-radius:12px;padding:10px;margin-top:6px;">
+                    <div class="row"><div><label for="overNa">Measured Na⁺</label><input type="number" id="overNa" value="121" step="0.1" aria-label="Measured sodium for overcorrection"></div><div><label for="overTarget">Target Na⁺</label><input type="number" id="overTarget" value="117" step="0.1" aria-label="Target sodium for overcorrection"></div></div>
+                    <div class="row mt-2"><div><label for="overHr">Time Point (h)</label><input type="number" id="overHr" value="6" step="0.5" aria-label="Time point in hours"></div><div><label for="overDuration">D5W Duration (h)</label><input type="number" id="overDuration" value="4" step="0.5" min="1" max="12" aria-label="D5W infusion duration"></div></div>
+                    <button onclick="calcOvercorrectionWatson()" class="btn btn-red btn-block no-print-buttons" style="margin-top:6px;" aria-label="Calculate D5W rescue">🛑 Calculate D5W</button>
+                </div>
+            </div>
+            <div><div style="background:white;border:1px solid var(--border);border-radius:12px;padding:10px;min-height:180px;"><h4 style="color:#c0392b;">📋 Results & Detailed D5W Calculation</h4><div id="overcorrectionWatsonResult"><span class="text-muted">Enter values and click Calculate</span></div></div></div>
+        </div>
+        <div id="d5wStepDetail" style="display:none;margin-top:12px;background:#fff6f6;border:2px solid #f5c6cb;border-radius:12px;padding:14px;">
+            <h4 style="color:#c0392b;margin:0 0 8px 0;">🧮 D5W Calculation — Step by Step</h4>
+            <table class="d5w-step-table"><tbody>
+                <tr><td class="step-num">1</td><td><strong>Identify Excess Na⁺</strong><br><span class="step-formula">Excess = Measured Na⁺ − Target Na⁺</span><br><span id="d5wStep1Calc">—</span></td></tr>
+                <tr><td class="step-num">2</td><td><strong>Calculate Na⁺ Excess in TBW</strong><br><span class="step-formula">Total Excess Na⁺ (mmol) = Excess × TBW</span><br><span id="d5wStep2Calc">—</span></td></tr>
+                <tr><td class="step-num">3</td><td><strong>Determine D5W Volume</strong><br><span class="step-formula">D5W Vol (L) = (Excess Na⁺ × TBW) ÷ Target Na⁺</span><br><span id="d5wStep3Calc">—</span></td></tr>
+                <tr><td class="step-num">4</td><td><strong>Convert & Calculate Rate</strong><br><span class="step-formula">D5W (mL) = Vol × 1000 | Rate = mL ÷ Duration</span><br><span id="d5wStep4Calc">—</span></td></tr>
+                <tr><td class="step-num">5</td><td><strong>Verify Post-D5W Na⁺</strong><br><span class="step-formula">Post-D5W Na⁺ = Na⁺ content ÷ (TBW + D5W Vol L)</span><br><span id="d5wStep5Calc">—</span></td></tr>
+            </tbody></table>
+            <div style="margin-top:8px;padding:8px 12px;background:#fff0ee;border-left:4px solid #c0392b;border-radius:8px;font-size:0.7rem;">
+                <strong>📋 Orders:</strong><br>
+                ❶ STOP all 3% | ❷ D5W <span id="d5wOrderVol">—</span> over <span id="d5wOrderHrs">—</span>h @ <span id="d5wOrderRate">—</span><br>
+                ❸ DDAVP 1-2 mcg IV | ❹ Recheck Na⁺ q1-2h
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="undercorrectionModal" role="dialog" aria-label="Undercorrection details"><div class="modal-content"><button class="modal-close" onclick="closeUndercorrectionModal()" aria-label="Close">×</button><h3 style="color:#d48c2c;">⚡ Undercorrection — Detailed</h3><div id="undercorrectionModalContent"></div></div></div>
+
+    <div class="confirm-overlay" id="confirmOverlay" role="dialog" aria-label="Confirmation dialog">
+        <div class="confirm-dialog">
+            <h3 id="confirmTitle" style="margin-bottom:12px;">⚠️ Confirmation</h3>
+            <p id="confirmMessage" style="margin-bottom:16px;"></p>
+            <div><button class="btn btn-green" id="confirmYes" onclick="confirmAction(true)" aria-label="Confirm yes">✓ Yes</button><button class="btn btn-red" id="confirmNo" onclick="confirmAction(false)" aria-label="Confirm no">✗ No</button></div>
+        </div>
+    </div>
+
+    <div class="signature-block">
+        <div style="border:1px solid #ccc;border-radius:12px;padding:16px;margin-top:20px;">
+            <h3 style="margin:0 0 12px 0;font-size:0.9rem;">📋 Attending Physician Verification</h3>
+            <div class="attending-input">
+                <label for="attendingName" style="font-size:0.7rem;font-weight:600;">Attending Physician Name:</label>
+                <input type="text" id="attendingName" placeholder="Dr. [Full Name]" style="font-size:0.8rem;border:1px solid #d0d8e0;border-radius:8px;padding:8px 12px;min-width:250px;" aria-label="Attending physician name">
+            </div>
+            <div class="attending-input" style="margin-top:8px;">
+                <label for="attendingNPI" style="font-size:0.7rem;font-weight:600;">NPI / License #:</label>
+                <input type="text" id="attendingNPI" placeholder="Optional" style="font-size:0.8rem;border:1px solid #d0d8e0;border-radius:8px;padding:8px 12px;min-width:200px;" aria-label="NPI or license number">
+            </div>
+            <div class="signature-line" style="margin-top:30px;">
+                <div class="sig-item"><span id="printAttendingName" style="font-weight:600;">—</span><br><span style="font-size:0.65rem;color:#5b6f82;">Attending Physician Signature</span></div>
+                <div class="sig-item"><span id="printDate" style="font-weight:600;">—</span><br><span style="font-size:0.65rem;color:#5b6f82;">Date</span></div>
+                <div class="sig-item"><span id="printTime" style="font-weight:600;">—</span><br><span style="font-size:0.65rem;color:#5b6f82;">Time</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div style="text-align:center;font-size:0.6rem;color:#5b6f82;margin-top:12px;">
+        ⚠️ Educational tool. US Guidelines 2023: ≤8 mmol/L/24h (regular) | ≤6 mmol/L/24h (high ODS risk). 
+        Sterns NEJM 2023 | Verbalis Am J Med 2013 | Rondon-Berrios CJASN 2020 | Sood CJASN 2013.
+    </div>
+</div>
+
+<script>
+    // ============ CONSTANTS & STATE ============
+    const N513 = 513;
+    const MH = 72;
+    const UREA_MW = 60.06;
+    let strategy = 'bolus';
+    let correctionPace = 'regular';
+    let odsHighRisk = false;
+    let readings = {};
+    let ddavpActive = false;
+    let ddavpStartTime = null;
+    let ddavpDosing = [];
+    let confirmCallback = null;
+    const calcCache = new Map();
+    const CACHE_TTL = 5000;
+    let updateTimeout = null;
+
+    // ============ UTILITY FUNCTIONS ============
+    function gv(id) { 
+        try { const el = document.getElementById(id); return el ? (parseFloat(el.value) || 0) : 0; } 
+        catch (e) { console.error('Error getting value for', id, e); return 0; }
+    }
+    function na0() { try { return parseFloat(document.getElementById('naSlider').value); } catch (e) { return 108; } }
+
+    function tbwWatson() {
+        try {
+            const s = document.getElementById('sex').value;
+            const a = gv('age') || 58, w = gv('weight') || 62, h = gv('height') || 162;
+            if (w <= 0 || h <= 0) return s === 'male' ? 40 : 31;
+            let tbw;
+            if (s === 'male') tbw = 2.447 - (0.09516 * a) + (0.1074 * h) + (0.3362 * w);
+            else tbw = -2.097 + (0.1069 * h) + (0.2466 * w);
+            return Math.max(20, Math.min(60, tbw));
+        } catch (e) { console.error('TBW calculation error:', e); return 31; }
+    }
+    function tbw() { return tbwWatson(); }
+
+    function getCachedOrCompute(key, computeFn) {
+        const now = Date.now();
+        if (calcCache.has(key)) { const { value, timestamp } = calcCache.get(key); if (now - timestamp < CACHE_TTL) return value; }
+        const value = computeFn(); calcCache.set(key, { value, timestamp: now }); return value;
+    }
+
+    function getWatsonFormulaText() {
+        const s = document.getElementById('sex').value;
+        const a = gv('age') || 58, w = gv('weight') || 62, h = gv('height') || 162;
+        const tbwVal = tbwWatson();
+        if (s === 'male') return `TBW = 2.447 − 0.09516 × ${a} + 0.1074 × ${h} + 0.3362 × ${w}\nTBW = ${tbwVal.toFixed(1)} L`;
+        else return `TBW = −2.097 + 0.1069 × ${h} + 0.2466 × ${w}\nTBW = ${tbwVal.toFixed(1)} L`;
+    }
+
+    function getCorrectionLimits() {
+        if (correctionPace === 'conservative' || odsHighRisk) return { d1: 6, d2: 6, d3: 6, h: 0.5 };
+        const t = document.getElementById('timing').value;
+        if (t === 'acute') return { d1: 10, d2: 8, d3: 6, h: 0.5 };
+        return { d1: 8, d2: 8, d3: 6, h: 0.5 };
+    }
+    function lims() { return getCorrectionLimits(); }
+
+    function rise(na, vl, tbw) { if (tbw <= 0 || vl <= 0) return 0; return ((N513 - na) * vl) / (tbw + vl); }
+    function calcRateFromDelta(deltaPerHr, na, tbw) {
+        if (deltaPerHr <= 0 || tbw <= 0) return 0;
+        const denominator = N513 - na - deltaPerHr;
+        if (denominator <= 0) return 200;
+        return (deltaPerHr * tbw * 1000) / denominator;
+    }
+
+    function recommendedBolusVolume() {
+        const na = na0(); const tb = tbw(); const targetRise = odsHighRisk ? 2 : 3;
+        const vol = (targetRise * tb) / (513 - na - targetRise) * 1000;
+        return Math.min(200, Math.max(50, Math.round(vol / 10) * 10));
+    }
+
+    function validateInputs() {
+        const na = na0(); const alerts = [];
+        if (na < 100 || na > 135) alerts.push('Na⁺ out of typical clinical range (100-135)');
+        if (na < 105 && !document.getElementById('odsNa105').checked) { document.getElementById('odsNa105').checked = true; updateODSRisk(); alerts.push('Na⁺ <105 — ODS risk factor automatically flagged'); }
+        const k = gv('kLevel'); if (k < 2.0 || k > 6.0) alerts.push('K⁺ out of range — verify');
+        if (calculatedAge !== null && calculatedAge >= 65 && !document.getElementById('odsElderly').checked) { document.getElementById('odsElderly').checked = true; updateODSRisk(); alerts.push('Age ≥65 from calculator — Elderly ODS risk factor auto-flagged'); }
+        return alerts.length > 0 ? alerts.join(' | ') : null;
+    }
+
+    function clinicalAlerts() {
+        const alerts = []; const k = gv('kLevel');
+        if (k < 3.0 && strategy === 'bolus') alerts.push('K⁺ <3.0: Consider delaying bolus until K⁺ corrected');
+        if (odsHighRisk && !document.getElementById('ureaTherapy').checked && !ddavpActive && !document.getElementById('saltTherapy').checked) alerts.push('Consider prophylactic urea, DDAVP, or salt tablets for high-risk patient (Rondon-Berrios 2020)');
+        if (odsHighRisk && correctionPace === 'regular') alerts.push('Multiple ODS risk factors with Regular pace — US Guidelines recommend ≤6 mmol/L/24h for high-risk');
+        if (ddavpActive && strategy === 'bolus') alerts.push('DDAVP clamp active — bolus strategy may conflict with clamp goals');
+        if (calculatedAge !== null && calculatedAge >= 75) alerts.push('Age ≥75 — very high risk, US Guidelines recommend conservative pace + DDAVP prophylaxis (Sterns 2023)');
+        if (document.getElementById('saltTherapy').checked) alerts.push('🧂 Salt tablets active — ensure adequate water intake to offset obligate water loss');
+        return alerts;
+    }
+
+    function calcUreaOsmClearance() {
+        const ureaDoseG = gv('ureaDose') || 30; const urineOsm = gv('urineOsm') || 350;
+        const ureaTherapy = document.getElementById('ureaTherapy').checked;
+        if (!ureaTherapy || ureaDoseG <= 0 || urineOsm <= 0) return { active: false, ureaMmol: 0, ureaClearance: 0, effectiveUreaOsm: 0 };
+        const ureaMmol = (ureaDoseG * 1000) / UREA_MW; const ureaClearance = (ureaMmol / urineOsm) * 1000;
+        return { active: true, ureaDoseG, ureaMmol, urineOsm, ureaClearance, effectiveUreaOsm: urineOsm };
+    }
+
+    function getTarget24() { const na = na0(); const lim = lims(); if (correctionPace === 'conservative' || odsHighRisk) return na + Math.min(lim.d1, 6); return na + Math.min(lim.d1, 8); }
+    function getTarget48() { const na = na0(); if (correctionPace === 'conservative' || odsHighRisk) return na + 10; return na + 16; }
+
+    function tgt(na, h, tbw, lim, bv) {
+        const T24 = getTarget24(); const T48 = getTarget48(); const t72 = gv('maintTarget72b') || (T48 + 2);
+        if (h <= 24) return na + (h / 24) * (T24 - na);
+        else if (h <= 48) return T24 + ((h - 24) / 24) * (T48 - T24);
+        else { const frac = Math.min(1, (h - 48) / 24); return T48 + frac * (t72 - T48); }
+    }
+
+    function mxOk(na, h, lim) {
+        if (h <= 24) return na + (lim.d1 * h / 24);
+        if (h <= 48) return na + lim.d1 + (lim.d2 * (h - 24) / 24);
+        return Math.min(na + lim.d1 + lim.d2 + (lim.d3 * (h - 48) / 24), 135);
+    }
+
+    function mnOk(na, h, tbw, lim, bv) { const tt = tgt(na, h, tbw, lim, bv); return Math.max(na, tt - 2); }
+
+    function toggleDarkMode() {
+        const body = document.body; const btn = document.querySelector('.dark-mode-toggle');
+        body.classList.toggle('dark-mode');
+        if (body.classList.contains('dark-mode')) { btn.textContent = '☀️ Light'; try { localStorage.setItem('darkMode', 'true'); } catch(e) {} }
+        else { btn.textContent = '🌙 Dark'; try { localStorage.setItem('darkMode', 'false'); } catch(e) {} }
+    }
+
+    function printProtocol() { 
+        updatePrintSignature();
+        const tableBox = document.getElementById('tableScrollBox');
+        tableBox.style.maxHeight = 'none'; tableBox.style.overflowY = 'visible';
+        window.print(); 
+        setTimeout(() => { tableBox.style.maxHeight = '400px'; tableBox.style.overflowY = 'auto'; }, 100);
+    }
+
+    function showConfirmDialog(title, message, callback) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        confirmCallback = callback; document.getElementById('confirmOverlay').style.display = 'flex';
+    }
+    function confirmAction(result) { document.getElementById('confirmOverlay').style.display = 'none'; if (confirmCallback) { const cb = confirmCallback; confirmCallback = null; cb(result); } }
+
+    function saveToStorage() {
+        try {
+            const data = { readings, strategy, correctionPace, ddavpActive, ddavpStartTime, ddavpDosing, ureaTherapy: document.getElementById('ureaTherapy').checked, saltTherapy: document.getElementById('saltTherapy').checked, ureaDose: gv('ureaDose'), urineOsm: gv('urineOsm'), saltIntake: gv('saltIntake'), saltUosm: gv('saltUosm'), saltBaselineNa: gv('saltBaselineNa'), calculatedAge, calculatedDob: calculatedDob ? calculatedDob.toISOString() : null, attendingName: document.getElementById('attendingName').value, attendingNPI: document.getElementById('attendingNPI').value, timestamp: new Date().toISOString() };
+            localStorage.setItem('hyponatremiaProtocol', JSON.stringify(data)); showTempAlert('💾 Data saved successfully!', 'green'); 
+        } catch (e) { 
+            if (e.name === 'QuotaExceededError') showTempAlert('Storage full. Please clear old data.', 'red');
+            else showTempAlert('Unable to save — storage error', 'red'); 
+            console.error('Storage error:', e);
+        }
+    }
+    
+    function loadFromStorage() {
+        try {
+            const saved = localStorage.getItem('hyponatremiaProtocol'); if (!saved) { showTempAlert('No saved data found', 'orange'); return; }
+            const data = JSON.parse(saved);
+            readings = data.readings || {}; strategy = data.strategy || 'bolus'; correctionPace = data.correctionPace || 'regular';
+            ddavpActive = data.ddavpActive || false; ddavpStartTime = data.ddavpStartTime || null; ddavpDosing = data.ddavpDosing || [];
+            if (data.ureaTherapy !== undefined) document.getElementById('ureaTherapy').checked = data.ureaTherapy;
+            if (data.saltTherapy !== undefined) { document.getElementById('saltTherapy').checked = data.saltTherapy; toggleSaltCalculator(); }
+            if (data.ureaDose !== undefined) document.getElementById('ureaDose').value = data.ureaDose;
+            if (data.urineOsm !== undefined) document.getElementById('urineOsm').value = data.urineOsm;
+            if (data.saltIntake !== undefined) document.getElementById('saltIntake').value = data.saltIntake;
+            if (data.saltUosm !== undefined) document.getElementById('saltUosm').value = data.saltUosm;
+            if (data.saltBaselineNa !== undefined) document.getElementById('saltBaselineNa').value = data.saltBaselineNa;
+            if (data.attendingName !== undefined) document.getElementById('attendingName').value = data.attendingName;
+            if (data.attendingNPI !== undefined) document.getElementById('attendingNPI').value = data.attendingNPI;
+            if (data.calculatedAge !== undefined && data.calculatedAge !== null) {
+                calculatedAge = data.calculatedAge; document.getElementById('age').value = calculatedAge;
+                document.getElementById('age').classList.add('age-synced'); document.getElementById('ageSyncBadge').style.display = 'inline-block';
+                document.getElementById('ageResult').className = 'age-result-display show'; document.getElementById('ageBigNumber').textContent = calculatedAge;
+                document.getElementById('ageDetailText').textContent = 'Restored from saved data';
+                document.getElementById('ageSyncMsg').innerHTML = `✅ Age <strong>${calculatedAge} years</strong> restored`;
+                if (data.calculatedDob) { const dobRestored = new Date(data.calculatedDob); document.getElementById('dobInput').value = dobRestored.toISOString().split('T')[0]; document.getElementById('yearInput').value = dobRestored.getFullYear(); }
+                if (calculatedAge >= 65) document.getElementById('odsElderly').checked = true;
+            }
+            setStrategy(strategy); setCorrectionPace(correctionPace); updateDdavpDisplay(); updateODSRisk(); debouncedUpdate();
+            if (document.getElementById('saltTherapy').checked) calculateSaltWaterLoss();
+            updatePrintSignature();
+            showTempAlert(`Data loaded from ${new Date(data.timestamp).toLocaleString()}`, 'blue');
+        } catch (e) { showTempAlert('Error loading saved data', 'red'); console.error('Load error:', e); }
+    }
+    
+    function showTempAlert(message, color) {
+        const alert = document.createElement('div'); alert.className = `alert alert-${color}`;
+        alert.style.cssText = 'position:fixed;top:20px;right:20px;z-index:3000;max-width:400px;animation:fadeInOut 3s forwards;';
+        alert.innerHTML = message; document.body.appendChild(alert); setTimeout(() => alert.remove(), 3000);
+    }
+
+    function updateFluidAdvice() {
+        const ureaData = calcUreaOsmClearance(); const saltActive = document.getElementById('saltTherapy').checked;
+        const banner = document.getElementById('fluidAdviceBanner');
+        let adviceClass = 'standard'; let adviceHTML = '';
+        if (document.getElementById('ureaTherapy').checked && ureaData.active) { adviceClass = 'relaxed'; adviceHTML = `<strong>💧 Fluid restriction (Urea-adjusted):</strong> See integrated calculation below`; }
+        else if (saltActive) { adviceClass = 'standard'; adviceHTML = `<strong>💧 Fluid restriction:</strong> 500-1000 mL/d — <span style="color:#e67e22;">🧂 Salt tablets active: ensure adequate water intake</span>`; }
+        else { adviceHTML = '<strong>💧 Fluid restriction:</strong> 500-1000 mL/d (standard)'; }
+        banner.className = `fluid-advice ${adviceClass}`; banner.innerHTML = adviceHTML;
+        updateFurstFluidIntegration();
+    }
+
+    function updateFurstFluidIntegration() {
+        const uN = gv('furstUNa'), uK = gv('furstUK'), pN = gv('furstPNa'), uv = gv('furstVol'), ins = gv('furstIns');
+        const integrationDiv = document.getElementById('furstFluidIntegration'), adviceDiv = document.getElementById('furstFluidAdvice'), ureaOsmDiv = document.getElementById('ureaOsmClearance');
+        const ureaData = calcUreaOsmClearance();
+        if (ureaData.active) { ureaOsmDiv.style.display = 'block'; ureaOsmDiv.innerHTML = `<h4 style="color:#1a6e3e;">🧪 Urea Osmolar Clearance</h4><div class="calc-box">Urea ${ureaData.ureaDoseG}g/d = ${(ureaData.ureaDoseG*1000).toFixed(0)} mg ÷ ${UREA_MW.toFixed(2)} = <strong>${ureaData.ureaMmol.toFixed(1)} mmol/d</strong><br>Clearance = ${ureaData.ureaMmol.toFixed(1)} ÷ ${ureaData.urineOsm} × 1000 = <strong>${ureaData.ureaClearance.toFixed(0)} mL/d</strong></div>`; }
+        else { ureaOsmDiv.style.display = 'none'; }
+        if (pN <= 0 || uv <= 0) { integrationDiv.style.display = 'none'; return; }
+        const ratio = (uN + uK) / pN; const efwc = uv * (1 - ratio); let maxFluid = ins + efwc;
+        if (ureaData.active) maxFluid += ureaData.ureaClearance;
+        if (maxFluid < 500) maxFluid = 500; if (maxFluid > 5000) maxFluid = 5000;
+        let recommended = Math.round(Math.min(maxFluid, document.getElementById('ureaTherapy').checked ? 2000 : 1000));
+        if (recommended < 500) recommended = 500;
+        integrationDiv.style.display = 'block'; adviceDiv.className = 'fluid-advice integrated';
+        adviceDiv.innerHTML = `<div style="font-size:0.75rem;">EFWC: ${efwc.toFixed(0)} mL/d | Max fluid: ${Math.round(maxFluid)} mL/d | Recommended: ${recommended} mL/d</div>`;
+    }
+
+    function activateDdavpClamp() {
+        if (ddavpActive) { deactivateDdavpClamp(); return; }
+        ddavpActive = true; ddavpStartTime = new Date().toISOString();
+        ddavpDosing = [{ time: ddavpStartTime, dose: '1-2 mcg IV', type: 'Loading' }];
+        for (let i = 1; i <= 6; i++) ddavpDosing.push({ time: new Date(new Date(ddavpStartTime).getTime() + i * 8 * 3600000).toISOString(), dose: '1 mcg IV', type: `Dose ${i+1}` });
+        updateDdavpDisplay(); document.getElementById('ddavpLegend').style.display = 'inline'; debouncedUpdate();
+    }
+    function deactivateDdavpClamp() { ddavpActive = false; ddavpStartTime = null; ddavpDosing = []; updateDdavpDisplay(); document.getElementById('ddavpLegend').style.display = 'none'; debouncedUpdate(); }
+    
+    function updateDdavpDisplay() {
+        const statusDiv = document.getElementById('ddavpStatus'), activeInfoDiv = document.getElementById('ddavpActiveInfo'), activateBtn = document.getElementById('ddavpActivateBtn');
+        if (ddavpActive) {
+            statusDiv.innerHTML = '<span style="color:#7c4d9e;">🟣 ACTIVE</span>'; activateBtn.textContent = '🛑 Deactivate'; activateBtn.className = 'btn btn-red btn-block';
+            let infoHTML = '<div style="font-size:0.7rem;"><strong>💉 Dosing:</strong></div>';
+            ddavpDosing.forEach(d => { const dt = new Date(d.time), now = new Date(); infoHTML += `<div style="font-size:0.65rem;color:${dt<now?'#5b6f82':'#7c4d9e'};">${dt<now?'✅':'⏰'} ${d.type}: ${d.dose} @ ${dt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div>`; });
+            activeInfoDiv.innerHTML = infoHTML; activeInfoDiv.style.display = 'block';
+        } else { statusDiv.innerHTML = '<span style="color:#5b6f82;">Inactive</span>'; activateBtn.textContent = '💉 Activate DDAVP Clamp'; activateBtn.className = 'btn btn-purple btn-block'; activeInfoDiv.style.display = 'none'; }
+    }
+
+    function updateODSRisk() {
+        const checks = [
+            document.getElementById('odsNa105').checked, document.getElementById('odsHypoK').checked,
+            document.getElementById('odsMalnutrition').checked, document.getElementById('odsAlcohol').checked,
+            document.getElementById('odsLiver').checked, document.getElementById('odsThiazide').checked,
+            document.getElementById('odsElderly').checked, document.getElementById('odsHypoxia').checked
+        ];
+        if (calculatedAge !== null && calculatedAge >= 65 && !checks[6]) { document.getElementById('odsElderly').checked = true; checks[6] = true; }
+        odsHighRisk = checks.some(c => c); const count = checks.filter(c => c).length;
+        const items = ['odsItem1','odsItem2','odsItem3','odsItem4','odsItem5','odsItem6','odsItem7','odsItem8'];
+        for (let i=0; i<items.length; i++) { const el = document.getElementById(items[i]); if (el) el.className = 'ods-check-item' + (checks[i] ? ' risk-present' : ''); }
+        const banner = document.getElementById('odsRiskBanner'), adjustment = document.getElementById('odsRiskAdjustment');
+        if (odsHighRisk) {
+            banner.style.display = 'block'; banner.className = 'ods-banner'; banner.innerHTML = `<strong>⚠️ HIGH-RISK — ${count} factor(s)!</strong> US Guidelines: ≤6 mmol/L/24h recommended.`;
+            adjustment.innerHTML = `<strong style="color:#c0392b;">🛑 ODS Risk:</strong> Use Conservative pace (≤6 mmol/L/24h per US Guidelines).`;
+            if (correctionPace === 'regular' && count >= 2) showConfirmDialog('⚠️ High ODS Risk', `${count} ODS risk factors. US Guidelines recommend ≤6 mmol/L/24h. Switch to Conservative?`, (c) => { if (c) setCorrectionPace('conservative'); });
+        } else { banner.style.display = 'none'; adjustment.innerHTML = `<span style="color:#1d8b4e;">✅ No ODS risk factors.</span>`; }
+        updateKAdvice(); debouncedUpdate();
+    }
+
+    function updateKAdvice() {
+        const k = gv('kLevel'), advice = document.getElementById('kAdvice'); if (k <= 0) { advice.innerHTML = ''; return; }
+        if (k < 2.5) { advice.innerHTML = '<span style="color:#c0392b;">🔴 K⁺ <2.5:</span> ICU. Hold Na⁺.'; advice.style.background = '#fff0ee'; }
+        else if (k < 3.0) { advice.innerHTML = '<span style="color:#d48c2c;">🟠 K⁺ 2.5-2.9:</span> IV KCl. Delay Na⁺.'; advice.style.background = '#fff6e8'; }
+        else if (k < 3.5) { advice.innerHTML = '<span style="color:#d48c2c;">🟡 K⁺ 3.0-3.4:</span> KCl 40 mEq.'; advice.style.background = '#fffcf0'; }
+        else { advice.innerHTML = '<span style="color:#1d8b4e;">✅ K⁺ ≥3.5</span>'; advice.style.background = '#e6f5ed'; }
+        updateNaKCoupling();
+    }
+
+    function updateNaKCoupling() {
+        const k = gv('kLevel'), na = na0(), T48 = getTarget48(), desiredNaRise = T48 - na;
+        const couplingDiv = document.getElementById('naKcouplingAdvice');
+        if (k < 3.5 && desiredNaRise > 0) { couplingDiv.style.display = 'block'; couplingDiv.innerHTML = `<strong>🔑 K⁺ Coupling:</strong> +${desiredNaRise.toFixed(0)} Na⁺ → aim ≥+${(desiredNaRise*0.5).toFixed(1)} K⁺`; }
+        else if (k >= 3.5) { couplingDiv.style.display = 'block'; couplingDiv.innerHTML = '✅ K⁺ ≥3.5'; }
+        else { couplingDiv.style.display = 'none'; }
+    }
+
+    function setStrategy(s) {
+        strategy = s;
+        document.getElementById('tabBolus').className = 'strategy-tab' + (s === 'bolus' ? ' active-bolus' : '');
+        document.getElementById('tabSteady').className = 'strategy-tab' + (s === 'steady' ? ' active-steady' : '');
+        document.getElementById('tabBolus').setAttribute('aria-selected', s === 'bolus');
+        document.getElementById('tabSteady').setAttribute('aria-selected', s === 'steady');
+        const msg = document.getElementById('strategyMsg');
+        if (s === 'bolus') { msg.innerHTML = '<strong style="color:#c0392b;">🚨 BOLUS ACTIVE</strong>'; msg.className = 'alert alert-red'; }
+        else { msg.innerHTML = '<strong style="color:#1d8b4e;">💧 STEADY ACTIVE</strong>'; msg.className = 'alert alert-green'; }
+        document.getElementById('bolusRecommendation').innerHTML = s === 'bolus' ? `💡 Recommended bolus: <strong>${recommendedBolusVolume()} mL</strong>` : '';
+        debouncedUpdate();
+    }
+
+    function setCorrectionPace(pace) {
+        if (pace === 'regular' && odsHighRisk && document.querySelectorAll('.ods-check-item.risk-present').length >= 2) {
+            showConfirmDialog('⚠️ Confirm Regular Pace', 'Multiple ODS risk factors. US Guidelines recommend ≤6 mmol/L/24h for high-risk patients. Continue Regular (≤8 mmol/L/24h)?', (c) => { if (c) applyCorrectionPace(pace); }); return;
+        }
+        applyCorrectionPace(pace);
+    }
+    
+    function applyCorrectionPace(pace) {
+        correctionPace = pace; const na = na0(), T24 = getTarget24(), T48 = getTarget48();
+        document.getElementById('paceRegular').className = 'correction-option regular' + (pace === 'regular' ? ' active' : '');
+        document.getElementById('paceConservative').className = 'correction-option conservative' + (pace === 'conservative' ? ' active' : '');
+        document.getElementById('regularTargetLabel').textContent = `${na.toFixed(0)} → ${T24.toFixed(0)} (24h max: +8)`;
+        document.getElementById('conservativeTargetLabel').textContent = `${na.toFixed(0)} → ${T24.toFixed(0)} (24h max: +6)`;
+        const badge = document.getElementById('correctionPaceBadge'), msg = document.getElementById('paceMsg'), paceLegend = document.getElementById('paceLegend');
+        const tableLabel = document.getElementById('tablePaceLabel'), targetDisplay = document.getElementById('targetDisplay');
+        if (pace === 'conservative') {
+            badge.className = 'chosen-indicator conservative-chosen'; badge.textContent = '🛡️ CONSERVATIVE (≤6/24h)';
+            msg.innerHTML = `<span style="color:#7c4d9e;">🛡️ Conservative: US Guidelines ≤6 mmol/L/24h.</span>`;
+            paceLegend.style.display = 'inline'; tableLabel.innerHTML = `🛡️ Conservative (24h: ≤6 mmol/L, 48h: ${T48.toFixed(0)})`; tableLabel.style.color = '#7c4d9e';
+            targetDisplay.innerHTML = `Na⁺ ${T48.toFixed(0)} @ 48h → ${(T48+2).toFixed(0)}-${(T48+5).toFixed(0)} @ 72h`; targetDisplay.style.color = '#7c4d9e';
+        } else {
+            badge.className = 'chosen-indicator regular-chosen'; badge.textContent = '🎯 REGULAR (≤8/24h)';
+            msg.innerHTML = `<span style="color:#d48c2c;">🎯 Regular: US Guidelines ≤8 mmol/L/24h.</span>`;
+            paceLegend.style.display = 'none'; tableLabel.innerHTML = `🎯 Regular (24h: ≤8 mmol/L, 48h: ${T48.toFixed(0)})`; tableLabel.style.color = '#d48c2c';
+            targetDisplay.innerHTML = `Na⁺ ${T48.toFixed(0)} @ 48h → ${(T48+2).toFixed(0)}-${(T48+5).toFixed(0)} @ 72h`; targetDisplay.style.color = '#1d8b4e';
+        }
+        debouncedUpdate();
+    }
+
+    function computeUndercorrectionRescue(actualNa, targetNa, timeHr) {
+        const tb = tbwWatson(); const deficit = targetNa - actualNa; if (deficit <= 0) return null;
+        const lim = lims(); const maxCorrect = Math.min(deficit, lim.h * 3);
+        const bl = (maxCorrect * tb) / (N513 - actualNa - maxCorrect);
+        let rescueBolusVol = Math.min(200, Math.max(25, Math.round(bl * 1000)));
+        const expectedRise = rise(actualNa, rescueBolusVol / 1000, tb);
+        const postRescueNa = actualNa + expectedRise;
+        const T48 = getTarget48(); const remHr = Math.max(2, 48 - timeHr);
+        const remRise = Math.max(0.1, T48 - postRescueNa);
+        const postBolusInfusionRate = calcRateFromDelta(remRise / remHr, postRescueNa, tb);
+        const na = na0(); let oldRate;
+        if (strategy === 'bolus') {
+            const bvOrig = gv('bolusVol') || 150, rpOrig = parseInt(document.getElementById('bolusRepeat')?.value || 1);
+            const postOrig = na + rise(na, (bvOrig * rpOrig) / 1000, tb);
+            oldRate = calcRateFromDelta(Math.max(0.1, T48 - postOrig) / Math.max(1, 48 - (gv('bolusDuration')||20)/60), postOrig, tb);
+        } else { oldRate = calcRateFromDelta(Math.max(0.1, T48 - na) / 48, na, tb); }
+        return { deficit, rescueBolusVol, expectedRise, postRescueNa, postBolusInfusionRate, oldRate, maxCorrect, remHr, remRise, tb, T48, lim };
+    }
+
+    function calcUndercorrectionWatson() {
+        const an = gv('underNa') || 112, tt = gv('underTarget') || 117, hr = gv('underHr') || 12;
+        const resultDiv = document.getElementById('undercorrectionWatsonResult');
+        document.getElementById('watsonFormulaDisplay1').textContent = getWatsonFormulaText();
+        const rescue = computeUndercorrectionRescue(an, tt, hr);
+        if (!rescue) { resultDiv.innerHTML = '<div class="alert alert-green">✅ At or above target.</div>'; return; }
+        let html = `<div class="result-row"><div class="result-box"><strong>Deficit</strong><div class="value orange">${rescue.deficit.toFixed(1)}</div></div><div class="result-box"><strong>Rescue Bolus</strong><div class="value orange">${rescue.rescueBolusVol} mL</div></div></div>`;
+        html += `<div class="result-row"><div class="result-box"><strong>Expected ΔNa</strong><div class="value orange">+${rescue.expectedRise.toFixed(2)}</div></div><div class="result-box"><strong>Post-Bolus Rate</strong><div class="value orange">${rescue.postBolusInfusionRate.toFixed(0)} mL/h</div></div></div>`;
+        html += `<div class="calc-box">TBW: ${rescue.tb.toFixed(1)} L | Remaining: ${rescue.remRise.toFixed(1)} over ${rescue.remHr.toFixed(0)}h</div>`;
+        html += `<div class="alert alert-orange" style="font-size:0.65rem;">⚡ ① STOP 3% ② BOLUS ${rescue.rescueBolusVol} mL ③ RESTART @ ${rescue.postBolusInfusionRate.toFixed(0)} mL/h ④ Recheck 1-2h</div>`;
+        resultDiv.innerHTML = html;
+    }
+
+    function calcOvercorrectionWatson() {
+        const an = gv('overNa') || 121, tt = gv('overTarget') || 117, dur = gv('overDuration') || 4;
+        const tb = tbwWatson(); const resultDiv = document.getElementById('overcorrectionWatsonResult');
+        document.getElementById('watsonFormulaDisplay2').textContent = getWatsonFormulaText();
+        const excess = an - tt; 
+        if (excess <= 0) { resultDiv.innerHTML = '<div class="alert alert-green">✅ At or below target.</div>'; document.getElementById('d5wStepDetail').style.display = 'none'; return; }
+        if (tt <= 0) { resultDiv.innerHTML = '<div class="alert alert-red">⚠️ Invalid target sodium.</div>'; document.getElementById('d5wStepDetail').style.display = 'none'; return; }
+        const d5wVolL = (excess * tb) / tt;
+        let d5wVol = Math.round(d5wVolL * 1000);
+        let d5wRate = Math.min(400, Math.max(25, Math.round(d5wVol / Math.max(1, dur))));
+        const naContent = an * tb;
+        const postD5wNa = naContent / (tb + d5wVolL);
+        let html = `<div class="result-row"><div class="result-box"><strong>Excess</strong><div class="value red">+${excess.toFixed(1)}</div></div><div class="result-box"><strong>D5W Vol</strong><div class="value red">${d5wVol} mL</div></div></div>`;
+        html += `<div class="result-row"><div class="result-box"><strong>D5W Rate</strong><div class="value red">${d5wRate} mL/h</div></div><div class="result-box"><strong>DDAVP</strong><div class="value red">1-2 mcg IV</div></div></div>`;
+        html += `<div class="calc-box">D5W = (${excess.toFixed(1)} × ${tb.toFixed(1)}) / ${tt.toFixed(0)} × 1000</div>`;
+        resultDiv.innerHTML = html;
+        document.getElementById('d5wStepDetail').style.display = 'block';
+        document.getElementById('d5wStep1Calc').textContent = `Excess = ${an.toFixed(1)} − ${tt.toFixed(0)} = ${excess.toFixed(1)} mmol/L`;
+        document.getElementById('d5wStep2Calc').textContent = `Total Excess = ${excess.toFixed(1)} × ${tb.toFixed(1)} = ${(excess * tb).toFixed(1)} mmol Na⁺`;
+        document.getElementById('d5wStep3Calc').textContent = `D5W Vol = (${excess.toFixed(1)} × ${tb.toFixed(1)}) ÷ ${tt.toFixed(0)} = ${d5wVolL.toFixed(2)} L = ${d5wVol} mL`;
+        document.getElementById('d5wStep4Calc').textContent = `D5W = ${d5wVol} mL over ${dur.toFixed(1)}h → Rate = ${d5wRate} mL/h`;
+        document.getElementById('d5wStep5Calc').textContent = `Post-D5W Na⁺ = ${naContent.toFixed(1)} ÷ (${tb.toFixed(1)} + ${d5wVolL.toFixed(2)}) = ${postD5wNa.toFixed(1)} mmol/L`;
+        document.getElementById('d5wOrderVol').textContent = `${d5wVol} mL D5W`;
+        document.getElementById('d5wOrderHrs').textContent = `${dur.toFixed(1)}`;
+        document.getElementById('d5wOrderRate').textContent = `${d5wRate} mL/h`;
+    }
+
+    function openUndercorrectionModal(an, tt, h) {
+        const rescue = computeUndercorrectionRescue(an, tt, h);
+        const modal = document.getElementById('undercorrectionModal'), content = document.getElementById('undercorrectionModalContent');
+        if (!rescue) { content.innerHTML = 'No undercorrection.'; modal.style.display = 'flex'; return; }
+        content.innerHTML = `<pre style="white-space:pre-wrap;font-family:monospace;font-size:0.7rem;">⚡ UNDERCORRECTION RESCUE\nTBW: ${rescue.tb.toFixed(1)} L | Deficit: ${rescue.deficit.toFixed(1)}\nRescue Bolus: ${rescue.rescueBolusVol} mL 3%\nExpected Δ: +${rescue.expectedRise.toFixed(2)} → ~${rescue.postRescueNa.toFixed(1)}\nPost-Bolus Rate: ${rescue.postBolusInfusionRate.toFixed(0)} mL/h (was ${rescue.oldRate.toFixed(0)})</pre>`;
+        modal.style.display = 'flex';
+    }
+    function closeUndercorrectionModal() { document.getElementById('undercorrectionModal').style.display = 'none'; }
+    
+    window.onclick = function(e) { 
+        if (e.target === document.getElementById('undercorrectionModal')) closeUndercorrectionModal();
+        if (e.target === document.getElementById('confirmOverlay')) { document.getElementById('confirmOverlay').style.display = 'none'; if (confirmCallback) { confirmCallback(false); confirmCallback = null; } }
+    }
+
+    function saveRd(h, v) { 
+        const roundedH = Math.round(h * 100) / 100;
+        if (v === '' || isNaN(parseFloat(v))) delete readings[roundedH]; 
+        else readings[roundedH] = parseFloat(v); 
+        calcCache.clear(); debouncedUpdate(); 
+    }
+    function clearData() { readings = {}; calcCache.clear(); debouncedUpdate(); }
+
+    function debouncedUpdate() {
+        clearTimeout(updateTimeout);
+        updateTimeout = setTimeout(() => { updateAll(); }, 150);
+    }
+
+    function toggleSaltCalculator() {
+        const checked = document.getElementById('saltTherapy').checked;
+        const container = document.getElementById('saltCalcContainer');
+        if (checked) {
+            container.style.display = 'block';
+            document.getElementById('saltBaselineNa').value = na0().toFixed(1);
+            document.getElementById('saltUosm').value = gv('urineOsm') || 350;
+            calculateSaltWaterLoss();
+        } else { container.style.display = 'none'; document.getElementById('saltCalcResult').style.display = 'none'; }
+    }
+    
+    function calculateSaltWaterLoss() {
+        const saltGrams = parseFloat(document.getElementById('saltIntake').value) || 4;
+        const uOsm = parseFloat(document.getElementById('saltUosm').value) || 350;
+        const baselineNa = parseFloat(document.getElementById('saltBaselineNa').value) || 108;
+        const waterIntake = parseFloat(document.getElementById('saltWaterIntake').value) || 0.5;
+        const insensible = parseFloat(document.getElementById('saltInsensible').value) || 800;
+        const tbwVal = tbwWatson();
+        if (uOsm <= 0 || tbwVal <= 0) { document.getElementById('saltAlertMsg').innerHTML = '<span style="color:#c0392b;">⚠️ Invalid input values</span>'; document.getElementById('saltCalcResult').style.display = 'block'; return; }
+        const molesNaCl = saltGrams / 58.44;
+        const osmLoad = molesNaCl * 2 * 1000;
+        const urineVol = osmLoad / uOsm;
+        const totalWaterLoss = urineVol + (insensible / 1000);
+        const netWaterLoss = Math.max(0, totalWaterLoss - waterIntake);
+        const effectiveWaterLoss = Math.min(netWaterLoss, tbwVal * 0.9);
+        const naLoad = saltGrams * 17.1;
+        const initialNaContent = tbwVal * baselineNa;
+        const newTBW = tbwVal - effectiveWaterLoss;
+        if (newTBW <= tbwVal * 0.1) {
+            document.getElementById('saltFinalNa').textContent = '>180'; document.getElementById('saltFinalNa').className = 'val salt-na-warn';
+            document.getElementById('saltAlertMsg').innerHTML = '<span style="color:#c0392b;">🔴 CRITICAL: Water loss exceeds safe limits.</span>';
+            document.getElementById('saltCalcResult').style.display = 'block'; return;
+        }
+        const newNaContent = initialNaContent + naLoad;
+        let finalNa = Math.round((newNaContent / newTBW) * 10) / 10;
+        const deltaNa = Math.round((finalNa - baselineNa) * 10) / 10;
+        document.getElementById('saltOsmLoad').textContent = Math.round(osmLoad);
+        document.getElementById('saltUrineVol').textContent = urineVol.toFixed(2);
+        document.getElementById('saltWaterLoss').textContent = effectiveWaterLoss.toFixed(2);
+        document.getElementById('saltNaLoad').textContent = Math.round(naLoad);
+        document.getElementById('saltFinalNa').textContent = finalNa.toFixed(1);
+        document.getElementById('saltDeltaNa').textContent = (deltaNa >= 0 ? '+' : '') + deltaNa.toFixed(1);
+        const finalNaEl = document.getElementById('saltFinalNa');
+        if (finalNa > 150) finalNaEl.className = 'val salt-na-warn';
+        else if (finalNa > 145) finalNaEl.className = 'val salt-na-caution';
+        else finalNaEl.className = 'val salt-na-ok';
+        let alertMsg = '';
+        if (finalNa > 155) alertMsg = '<span style="color:#c0392b;">🔴 SEVERE HYPERNATREMIA RISK</span>';
+        else if (finalNa > 150) alertMsg = '<span style="color:#c0392b;">🛑 Hypernatremia predicted</span>';
+        else if (finalNa > 145) alertMsg = '<span style="color:#d48c2c;">⚠️ Mild hypernatremia possible</span>';
+        else if (finalNa >= 135 && finalNa <= 145) alertMsg = '<span style="color:#1d8b4e;">✅ Salt tablets effective</span>';
+        else alertMsg = '<span style="color:#2d7fc1;">💧 Monitor Na⁺ response</span>';
+        document.getElementById('saltAlertMsg').innerHTML = alertMsg;
+        document.getElementById('saltCalcResult').style.display = 'block';
+    }
+
+    function buildMiddle() {
+        const mid = document.getElementById('middleCol');
+        const na = na0(), tb = tbw(), T24 = getTarget24(), T48 = getTarget48();
+        if (strategy === 'bolus') {
+            let bv = gv('bolusVol') || 150, bd = gv('bolusDuration') || 20, rp = parseInt(document.getElementById('bolusRepeat')?.value || 1);
+            const perB = rise(na, bv/1000, tb), postSingle = na + perB;
+            const tot = bv * rp, totR = rise(na, tot/1000, tb), postTotal = na + totR;
+            const bHr = bd/60, remR = Math.max(0.1, T48 - postTotal), remT = Math.max(1, 48 - bHr);
+            const pRate = calcRateFromDelta(remR/remT, postTotal, tb);
+            mid.innerHTML = `
+                <div class="card card-yellow"><h3>Bolus Volume & Rate</h3>
+                    <div class="row"><div><label for="bolusVol">Volume (mL)</label><input type="number" id="bolusVol" value="${bv}" min="50" max="300" step="10" aria-label="Bolus volume in mL"></div><div><label for="bolusDuration">Over (min)</label><input type="number" id="bolusDuration" value="${bd}" min="10" max="60" step="5" aria-label="Bolus duration in minutes"></div></div>
+                    <div class="calc-box">ΔNa = +${perB.toFixed(2)} → Post-bolus: <strong>${postSingle.toFixed(1)}</strong></div></div>
+                <div class="card card-yellow"><h3>Repeat</h3><select id="bolusRepeat" aria-label="Number of bolus repeats"><option value="1">×1</option><option value="2" selected>×2</option><option value="3">×3</option></select>
+                    <div class="calc-box">Total: ${tot} mL | Rise: +${totR.toFixed(2)} | Post-all: <strong>${postTotal.toFixed(1)}</strong></div></div>
+                <div class="card card-yellow"><h3>Post-Bolus Infusion</h3><button onclick="debouncedUpdate()" class="btn btn-red btn-block" aria-label="Calculate post-bolus infusion">💉 CALCULATE</button>
+                    <div class="rate-box red">${pRate.toFixed(1)} mL/h</div><div class="calc-box">Remaining: ${remR.toFixed(1)} over ${remT.toFixed(0)}h</div>
+                    <div class="calc-box" style="margin-top:4px;font-size:0.65rem;color:#003399;">US Guidelines: ≤${lims().d1} mmol/L in first 24h</div></div>`;
+        } else {
+            const tr = Math.max(0.1, T24 - na), rate24 = calcRateFromDelta(tr/24, na, tb);
+            const lim = lims();
+            mid.innerHTML = `<div class="card card-green"><h3>💧 Steady Infusion</h3>
+                <p>${na.toFixed(1)} → ${T24.toFixed(0)} (+${tr.toFixed(1)}) in 24h</p>
+                <div class="rate-box">${rate24.toFixed(1)} mL/h</div>
+                <div class="calc-box">Target: +${tr.toFixed(1)} mmol/L over 24h</div>
+                <div class="calc-box" style="margin-top:4px;font-size:0.65rem;color:#003399;">US Guidelines: ≤${lim.d1} mmol/L in first 24h</div></div>`;
+        }
+    }
+
+    function updateAll() {
+        try {
+            calcCache.clear();
+            const na = na0(), tb = tbw(), lim = lims(), T24 = getTarget24(), T48 = getTarget48();
+            document.getElementById('naDisplay').textContent = na.toFixed(1);
+            document.getElementById('tbwDisplay').textContent = tb.toFixed(1) + ' L';
+            document.getElementById('tbwFormula').textContent = 'Watson: ' + getWatsonFormulaText().replace(/\n/g, ' | ');
+            document.getElementById('watsonFormulaDisplay1').textContent = getWatsonFormulaText();
+            document.getElementById('watsonFormulaDisplay2').textContent = getWatsonFormulaText();
+            document.getElementById('regularTargetLabel').textContent = `${na.toFixed(0)} → ${T24.toFixed(0)} (24h max: +8)`;
+            document.getElementById('conservativeTargetLabel').textContent = `${na.toFixed(0)} → ${T24.toFixed(0)} (24h max: +6)`;
+            if (calculatedAge !== null && calculatedAge >= 65) document.getElementById('odsElderly').checked = true;
+            const validationMsg = validateInputs(); if (validationMsg) console.warn(validationMsg);
+            const alerts = clinicalAlerts();
+            const alertsBanner = document.getElementById('clinicalAlertsBanner');
+            if (alerts.length > 0) { alertsBanner.style.display = 'block'; alertsBanner.className = 'alert alert-orange'; alertsBanner.innerHTML = alerts.map(a => `<div>${a}</div>`).join(''); }
+            else { alertsBanner.style.display = 'none'; }
+            updateKAdvice();
+            const paceLabel = correctionPace === 'conservative' ? '🛡️ Conservative (≤6/24h)' : '🎯 Regular (≤8/24h)';
+            const saltStatus = document.getElementById('saltTherapy').checked ? ' | 🧂 Salt: ACTIVE' : '';
+            document.getElementById('summaryAlert').innerHTML = `<strong>📋 US Guidelines 2023:</strong> ${na.toFixed(1)} → ${T48.toFixed(0)} @ 48h | <strong>Strategy:</strong> ${strategy==='bolus'?'🚨 Bolus':'💧 Steady'} | <strong>Pace:</strong> ${paceLabel} | <strong>TBW:</strong> ${tb.toFixed(1)} L${saltStatus}`;
+            document.getElementById('furstPNa').value = na.toFixed(1);
+            document.getElementById('maintNa48').value = (readings[24] || T24).toFixed(1);
+            document.getElementById('maintNa72').value = (readings[48] || T48).toFixed(1);
+            if (!document.getElementById('maintTarget72b').dataset.userSet) document.getElementById('maintTarget72b').value = (T48 + 2).toFixed(0);
+            buildMiddle();
+            const ir = document.getElementById('infusionResult');
+            if (strategy === 'bolus') {
+                const bv = gv('bolusVol') || 150, bd = (gv('bolusDuration')||20)/60, rp = parseInt(document.getElementById('bolusRepeat')?.value||1);
+                const post2 = na + rise(na, (bv*rp)/1000, tb);
+                const rate2 = calcRateFromDelta(Math.max(0.1,T48-post2)/Math.max(1,48-bd), post2, tb);
+                ir.innerHTML = `<div style="color:#c0392b;">Post-bolus: ${post2.toFixed(1)}</div><div class="rate-box red">${rate2.toFixed(1)} mL/h</div><div style="font-size:0.6rem;color:#003399;">US: ≤${lim.d1} mmol/L/24h</div>`;
+            } else {
+                ir.innerHTML = `<div class="rate-box">${calcRateFromDelta(Math.max(0.1,T24-na)/24,na,tb).toFixed(1)} mL/h</div><div style="font-size:0.6rem;color:#003399;">US: ≤${lim.d1} mmol/L/24h</div>`;
+            }
+            const n24 = gv('maintNa48')||T24, t48 = gv('maintTarget72')||T48, ri = t48 - n24;
+            const md = document.getElementById('maintenanceResult');
+            if (ri > 0 && ri <= lim.d2) md.innerHTML = `<div>${n24.toFixed(1)}→${t48.toFixed(0)}</div><div class="rate-box green">${calcRateFromDelta(ri/24,n24,tb).toFixed(1)} mL/h</div><div style="font-size:0.6rem;color:#003399;">US: ≤${lim.d2} mmol/L/24h</div>`;
+            else if (ri <= 0) md.innerHTML = '<div class="alert alert-green">✅ Target achieved</div>';
+            else md.innerHTML = `<div class="alert alert-red">⚠️ Rise >${lim.d2} mmol/L — exceeds US Guidelines</div>`;
+            const n48 = gv('maintNa72')||T48, t72 = gv('maintTarget72b')||(T48+2), ri3 = t72 - n48;
+            const md3 = document.getElementById('maintenanceResult72');
+            if (ri3 > 0 && ri3 <= lim.d3) md3.innerHTML = `<div>${n48.toFixed(1)}→${t72.toFixed(0)}</div><div class="rate-box green">${calcRateFromDelta(ri3/24,n48,tb).toFixed(1)} mL/h</div>`;
+            else if (ri3 <= 0) md3.innerHTML = '<div class="alert alert-green">✅ Target achieved</div>';
+            else md3.innerHTML = `<div class="alert alert-red">⚠️ Rise >${lim.d3} mmol/L</div>`;
+            const uN=gv('furstUNa'),uK=gv('furstUK'),pN=gv('furstPNa');
+            const fr=document.getElementById('furstResult');
+            if(pN>0){ const ratio=(uN+uK)/pN; const cls=ratio<0.5?'green':ratio<1?'orange':'red'; fr.innerHTML=`<div class="big-num ${cls}">${ratio<0.5?'✅':ratio<1?'⚠️':'🛑'} ${ratio.toFixed(2)}</div>`; }
+            updateFluidAdvice(); updateFurstFluidIntegration();
+
+            // ============ SERIAL TABLE WITH UPDATED TIME POINTS ============
+            const bvT = strategy === 'bolus' ? (gv('bolusVol') || 150) : 0;
+            const tbBody = document.getElementById('tableBody'); tbBody.innerHTML = '';
+            
+            // Build time points: 0h, 0.33h (20min), 1h, 2h, then every hour 3-72
+            const timePoints = [];
+            timePoints.push({l:'Start', h:0});
+            timePoints.push({l:'20 min', h:0.33});
+            timePoints.push({l:'1h', h:1});
+            timePoints.push({l:'2h', h:2});
+            for (let h = 3; h <= 72; h++) {
+                let label = `${h}h`;
+                if (h === 24) label = '24h (D1)';
+                if (h === 48) label = '48h (D2)';
+                if (h === 72) label = '72h (D3)';
+                timePoints.push({l: label, h: h});
+            }
+            
+            for (const timePoint of timePoints) {
+                const tt = Math.round(tgt(na, timePoint.h, tb, lim, bvT) * 10) / 10;
+                const up = Math.round(mxOk(na, timePoint.h, lim) * 10) / 10;
+                const lo = Math.round(mnOk(na, timePoint.h, tb, lim, bvT));
+                let act = readings[timePoint.h] !== undefined ? readings[timePoint.h] : '';
+                const an = (act !== '' && act !== null) ? parseFloat(act) : null;
+                let delta = '—', stat = '<span style="color:#999;">⏳</span>', ord = '<span style="color:#999;">Awaiting Na⁺</span>', cls = '';
+                
+                if (an !== null && !isNaN(an)) {
+                    const dlt = an - tt; delta = (dlt >= 0 ? '+' : '') + dlt.toFixed(1);
+                    if (dlt > 0.3) {
+                        stat = '<span style="color:#c0392b;">🛑 OVER</span>'; cls = 'row-danger';
+                        const excessNa = an - tt;
+                        const d5wVolL = (excessNa * tb) / Math.max(tt, 1);
+                        const d5wVolMl = Math.round(d5wVolL * 1000);
+                        const dur = 4;
+                        const d5wRateOver = Math.min(400, Math.max(25, Math.round(d5wVolMl / dur)));
+                        ord = `<div class="rescue-detail"><strong style="color:#c0392b;">🛑 OVERCORRECTION</strong><br>
+                            <span class="order-step red">① STOP 3% | Excess: +${excessNa.toFixed(1)}</span>
+                            <span class="order-step red">② D5W = <strong>${d5wVolMl} mL</strong> over ${dur}h @ ${d5wRateOver} mL/h</span>
+                            <span class="order-step red">③ DDAVP 1-2 mcg IV STAT</span>
+                            <span class="order-step red">④ Recheck Na⁺ q1h</span></div>`;
+                    } else if (dlt < -0.99) {
+                        stat = '<span style="color:#d48c2c;">⚡ UNDER</span>'; cls = 'row-warning';
+                        const rescue = computeUndercorrectionRescue(an, tt, timePoint.h);
+                        if (rescue) {
+                            ord = `<div class="rescue-detail"><strong style="color:#d48c2c;">⚡ UNDER (${rescue.deficit.toFixed(1)} below)</strong><br>
+                                <span class="order-step orange">① RESCUE BOLUS: <strong>${rescue.rescueBolusVol} mL 3%</strong></span>
+                                <span class="order-step orange">② Expected: +${rescue.expectedRise.toFixed(2)} → ~${rescue.postRescueNa.toFixed(1)}</span>
+                                <span class="order-step orange">③ POST-BOLUS RATE: <strong>${rescue.postBolusInfusionRate.toFixed(0)} mL/h</strong></span>
+                                <span class="order-step orange">④ Recheck 1-2h</span>
+                                <br><button class="detail-btn no-print-buttons" onclick="openUndercorrectionModal(${an},${tt},${timePoint.h})" aria-label="Full undercorrection details">📐 FULL</button></div>`;
+                        }
+                    } else {
+                        stat = '<span style="color:#1d8b4e;">✅ ON TRACK</span>'; cls = 'row-success';
+                        ord = `<div class="rescue-detail">✅ Na⁺ ${an.toFixed(1)} at target (${tt.toFixed(1)})</div>`;
+                    }
+                }
+                
+                let hrDisplay = timePoint.h === Math.floor(timePoint.h) ? timePoint.h.toString() : timePoint.h.toFixed(2);
+                if (timePoint.h === 0.33) hrDisplay = '0.33';
+                
+                tbBody.innerHTML += `<tr class="${cls}">
+                    <td><strong>${timePoint.l}</strong></td>
+                    <td>${hrDisplay}</td>
+                    <td style="color:#2d7fc1;">${tt.toFixed(1)}</td>
+                    <td style="color:#c0392b;">${up.toFixed(1)}</td>
+                    <td style="color:#d48c2c;">${lo}</td>
+                    <td><input type="number" id="inp_${timePoint.h.toFixed(2)}" value="${act}" step="0.1" class="inp-na" onchange="saveRd(${timePoint.h},this.value)" aria-label="Actual sodium at ${timePoint.l}"></td>
+                    <td class="na-big">${delta}</td>
+                    <td>${stat}</td>
+                    <td>${ord}</td>
+                </tr>`;
+            }
+            
+            drawGraph();
+            if (document.getElementById('saltTherapy').checked) { document.getElementById('saltBaselineNa').value = na.toFixed(1); calculateSaltWaterLoss(); }
+            updatePrintSignature();
+        } catch (e) { console.error('Error in updateAll:', e); }
+    }
+
+    function drawGraph() {
+        const na = na0(), tb = tbw(), lim = lims(), bv = strategy === 'bolus' ? (gv('bolusVol')||150) : 0;
+        const svg = document.getElementById('graphSvg'), W = 900, H = 260, margin = { top: 12, right: 45, bottom: 30, left: 52 };
+        const pw = W - margin.left - margin.right, ph = H - margin.top - margin.bottom;
+        const naMin = 95, naMax = 140;
+        function toX(h) { return margin.left + (h / MH) * pw; }
+        function toY(v) { return margin.top + ph - ((v - naMin) / (naMax - naMin)) * ph; }
+        let html = '';
+        const yTicks = [95, 100, 105, 108, 110, 112, 115, 118, 120, 122, 125, 126, 128, 130, 132, 135, 138, 140];
+        for (const yv of yTicks) {
+            const y = toY(yv);
+            html += `<line x1="${margin.left}" y1="${y}" x2="${margin.left + pw}" y2="${y}" class="graph-y-grid"/>`;
+            html += `<text x="${margin.left - 6}" y="${y + 3}" text-anchor="end" class="graph-y-label">${yv}</text>`;
+        }
+        function dc(getY, color, width, dash) {
+            let d = 'M'; let started = false;
+            for (let h = 0; h <= MH; h += 0.2) { 
+                const yv = Math.max(naMin, Math.min(getY(h), naMax)); 
+                if (!started) { d += toX(h).toFixed(1) + ',' + toY(yv).toFixed(1); started = true; }
+                else d += 'L' + toX(h).toFixed(1) + ',' + toY(yv).toFixed(1) + ' '; 
+            }
+            return `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" ${dash?`stroke-dasharray="${dash}"`:''} vector-effect="non-scaling-stroke"/>`;
+        }
+        html += dc(h => mxOk(na, h, lim), '#c0392b', 2.5, '8,5');
+        html += dc(h => tgt(na, h, tb, lim, bv), '#2d7fc1', 3.5, '');
+        html += dc(h => mnOk(na, h, tb, lim, bv), '#d48c2c', 2.5, '8,5');
+        if (correctionPace === 'conservative') { const orig=correctionPace; correctionPace='regular'; html+=dc(h=>tgt(na,h,tb,lims(),bv),'#7c4d9e',1.5,'6,4'); correctionPace=orig; }
+        const entries = Object.keys(readings).filter(k=>parseFloat(k)<=MH).map(k=>({h:parseFloat(k),na:readings[k]})).sort((a,b)=>a.h-b.h);
+        let ax=0,ay=0,first=true;
+        for(let i=0;i<entries.length;i++){
+            const clampedNa = Math.max(naMin, Math.min(entries[i].na, naMax));
+            const ex=toX(entries[i].h),ey=toY(clampedNa),isLast=(i===entries.length-1);
+            if(!first)html+=`<line x1="${ax}" y1="${ay}" x2="${ex}" y2="${ey}" stroke="#c0392b" stroke-width="1.5" opacity="0.5"/>`;
+            html+=`<circle cx="${ex}" cy="${ey}" r="${isLast?6:4.5}" fill="${isLast?'#1d8b4e':'#c0392b'}" stroke="white" stroke-width="2"/>`;
+            html+=`<text x="${ex+8}" y="${ey-6}" font-size="9" fill="${isLast?'#1d8b4e':'#c0392b'}" font-weight="bold">${entries[i].na.toFixed(1)}</text>`;
+            ax=ex;ay=ey;first=false;
+        }
+        if(ddavpActive&&ddavpStartTime){ const dh=Math.min(MH,(new Date()-new Date(ddavpStartTime))/3600000); html+=`<polygon points="${toX(dh)},${toY(na)-8} ${toX(dh)+6},${toY(na)+4} ${toX(dh)-6},${toY(na)+4}" fill="#7c4d9e"/>`; }
+        const usLimitY = toY(na + lim.d1);
+        html += `<line x1="${toX(0)}" y1="${usLimitY}" x2="${toX(24)}" y2="${usLimitY}" stroke="#003399" stroke-width="1" stroke-dasharray="4,4" opacity="0.5"/>`;
+        html += `<text x="${toX(12)}" y="${usLimitY - 5}" text-anchor="middle" font-size="7" fill="#003399" font-weight="600">US LIMIT: +${lim.d1} mmol/L/24h</text>`;
+        html+=`<line x1="${margin.left}" y1="${margin.top+ph}" x2="${margin.left+pw}" y2="${margin.top+ph}" stroke="#1e2a3a" stroke-width="1.5"/>`;
+        html+=`<line x1="${margin.left}" y1="${margin.top}" x2="${margin.left}" y2="${margin.top+ph}" stroke="#1e2a3a" stroke-width="1.5"/>`;
+        const xLabels = [{h:0,label:'0h'},{h:0.33,label:'20m'},{h:1,label:'1h'},{h:2,label:'2h'},{h:4,label:'4h'},{h:6,label:'6h'},{h:8,label:'8h'},{h:12,label:'12h'},{h:16,label:'16h'},{h:20,label:'20h'},{h:24,label:'24h'},{h:30,label:'30h'},{h:36,label:'36h'},{h:42,label:'42h'},{h:48,label:'48h'},{h:54,label:'54h'},{h:60,label:'60h'},{h:66,label:'66h'},{h:72,label:'72h'}];
+        for (const xl of xLabels) { if (xl.h <= MH) html+=`<text x="${toX(xl.h)}" y="${margin.top+ph+16}" text-anchor="middle" font-size="9" fill="#5b6f82">${xl.label}</text>`; }
+        html+=`<text x="${margin.left - 42}" y="${margin.top + ph/2}" text-anchor="middle" font-size="10" fill="#5b6f82" transform="rotate(-90, ${margin.left - 42}, ${margin.top + ph/2})">Na⁺ (mmol/L)</text>`;
+        svg.innerHTML = html;
+    }
+
+    // ============ AGE CALCULATOR ============
+    let calculatedAge = null;
+    let calculatedDob = null;
+    
+    function isValidDate(dateStr) {
+        const regex = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+        if (!regex.test(dateStr)) return false;
+        const [year, month, day] = dateStr.split('-').map(Number);
+        const date = new Date(year, month - 1, day);
+        return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+    }
+    function isValidYear(yearStr) { const year = parseInt(yearStr); const currentYear = new Date().getFullYear(); return /^\d{4}$/.test(yearStr) && year >= 1900 && year <= currentYear; }
+    
+    function calculateAgeAndSync() {
+        try {
+            const dobInput = document.getElementById('dobInput'), yearInput = document.getElementById('yearInput');
+            const errorDiv = document.getElementById('ageError'), resultDiv = document.getElementById('ageResult');
+            const ageBigNumber = document.getElementById('ageBigNumber'), ageDetailText = document.getElementById('ageDetailText');
+            const ageSyncMsg = document.getElementById('ageSyncMsg'), ageSyncBadge = document.getElementById('ageSyncBadge');
+            const protocolAgeInput = document.getElementById('age');
+            errorDiv.className = 'age-error'; resultDiv.className = 'age-result-display';
+            ageSyncBadge.style.display = 'none'; protocolAgeInput.classList.remove('age-synced');
+            const dobStr = dobInput.value.trim(), yearStr = yearInput.value.trim();
+            if (!dobStr) { showAgeError('Please enter a date of birth'); return; }
+            if (!yearStr) { showAgeError('Please enter the year of birth'); return; }
+            if (!isValidDate(dobStr)) { showAgeError('Invalid date. Use format: YYYY-MM-DD'); return; }
+            if (!isValidYear(yearStr)) { showAgeError(`Year must be between 1900 and ${new Date().getFullYear()}`); return; }
+            const dob = new Date(dobStr + 'T00:00:00');
+            if (isNaN(dob.getTime())) { showAgeError('Error calculating age. Please check your inputs.'); return; }
+            if (dob.getFullYear() !== parseInt(yearStr)) { showAgeError(`Year mismatch: DOB year is ${dob.getFullYear()}, but you entered ${yearStr}`); return; }
+            const today = new Date(); today.setHours(0, 0, 0, 0);
+            if (dob > today) { showAgeError('Date of birth cannot be in the future'); return; }
+            let years = today.getFullYear() - dob.getFullYear();
+            let months = today.getMonth() - dob.getMonth();
+            let days = today.getDate() - dob.getDate();
+            if (days < 0) { const lastMonth = new Date(today.getFullYear(), today.getMonth(), 0); days += lastMonth.getDate(); months--; }
+            if (months < 0) { years--; months += 12; }
+            calculatedAge = years; calculatedDob = dob;
+            resultDiv.className = 'age-result-display show'; ageBigNumber.textContent = years;
+            let detailParts = [];
+            if (years > 0) detailParts.push(`${years} year${years !== 1 ? 's' : ''}`);
+            if (months > 0) detailParts.push(`${months} month${months !== 1 ? 's' : ''}`);
+            if (days > 0 || (years === 0 && months === 0)) detailParts.push(`${days} day${days !== 1 ? 's' : ''}`);
+            ageDetailText.textContent = `${detailParts.join(', ')} · Born ${dob.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`;
+            protocolAgeInput.value = years; protocolAgeInput.classList.add('age-synced');
+            ageSyncBadge.style.display = 'inline-block';
+            ageSyncMsg.innerHTML = `✅ Age <strong>${years} years</strong> synced to protocol → <em>updating Watson TBW...</em>`;
+            if (years >= 65) { document.getElementById('odsElderly').checked = true; updateODSRisk(); ageSyncMsg.innerHTML += '<br><span style="color:#d48c2c;">⚠️ Age ≥65 — Elderly ODS risk factor flagged</span>'; }
+            debouncedUpdate();
+            setTimeout(() => { ageSyncMsg.innerHTML = `✅ Age <strong>${years} years</strong> synced to protocol · TBW updated`; }, 500);
+        } catch (e) { showAgeError('Error calculating age. Please check your inputs.'); console.error('Age calculation error:', e); }
+    }
+    function showAgeError(message) { document.getElementById('ageError').textContent = message; document.getElementById('ageError').className = 'age-error show'; document.getElementById('ageResult').className = 'age-result-display'; document.getElementById('ageSyncBadge').style.display = 'none'; document.getElementById('age').classList.remove('age-synced'); }
+    function updatePrintSignature() {
+        const name = document.getElementById('attendingName').value.trim() || '—';
+        document.getElementById('printAttendingName').textContent = name;
+        const now = new Date();
+        document.getElementById('printDate').textContent = now.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+        document.getElementById('printTime').textContent = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    // ============ EVENT BINDINGS ============
+    const debouncedInputs = ['naSlider','sex','age','weight','height','timing','symptoms','maintTarget72','maintTarget72b','kLevel','bolusVol','bolusDuration','bolusRepeat'];
+    for (const id of debouncedInputs) { const el = document.getElementById(id); if (el) { el.addEventListener('input', () => { calcCache.clear(); debouncedUpdate(); }); el.addEventListener('change', () => { calcCache.clear(); debouncedUpdate(); }); } }
+    document.getElementById('age').addEventListener('input', function() {
+        const ma=parseInt(this.value); if(!isNaN(ma)&&ma>0){ calculatedAge=ma; document.getElementById('ageBigNumber').textContent=ma; document.getElementById('ageResult').className='age-result-display show'; document.getElementById('ageDetailText').textContent='Manual entry'; document.getElementById('ageSyncMsg').innerHTML=`📝 Age <strong>${ma}y</strong>`; document.getElementById('ageSyncBadge').style.display='inline-block'; this.classList.add('age-synced'); if(ma>=65)document.getElementById('odsElderly').checked=true; updateODSRisk(); }
+    });
+    document.getElementById('maintTarget72b').addEventListener('input',function(){this.dataset.userSet='true';});
+    ['odsNa105','odsHypoK','odsMalnutrition','odsAlcohol','odsLiver','odsThiazide','odsElderly','odsHypoxia'].forEach(id=>document.getElementById(id).addEventListener('change',updateODSRisk));
+    document.getElementById('ureaTherapy').addEventListener('change',()=>{updateFluidAdvice();updateFurstFluidIntegration();calcCache.clear();debouncedUpdate();});
+    ['furstUNa','furstUK','furstPNa','furstVol','furstIns','urineOsm','ureaDose'].forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener('input',()=>{calcCache.clear();updateFluidAdvice();updateFurstFluidIntegration();});el.addEventListener('change',()=>{calcCache.clear();updateFluidAdvice();updateFurstFluidIntegration();});}});
+    ['underNa','underTarget','underHr','overNa','overTarget','overHr','overDuration'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('input',()=>calcCache.clear());});
+    ['saltIntake','saltUosm','saltBaselineNa','saltWaterIntake','saltInsensible'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('input',()=>{if(document.getElementById('saltTherapy').checked)calculateSaltWaterLoss();});});
+    document.getElementById('dobInput').addEventListener('keypress', function(e) { if (e.key === 'Enter') calculateAgeAndSync(); });
+    document.getElementById('yearInput').addEventListener('keypress', function(e) { if (e.key === 'Enter') calculateAgeAndSync(); });
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeUndercorrectionModal();document.getElementById('confirmOverlay').style.display='none';if(confirmCallback){confirmCallback(false);confirmCallback=null;}}if(e.ctrlKey&&e.key==='s'){e.preventDefault();saveToStorage();}if(e.ctrlKey&&e.key==='l'){e.preventDefault();loadFromStorage();}});
+    document.getElementById('attendingName').addEventListener('input', updatePrintSignature);
+    document.getElementById('attendingNPI').addEventListener('input', updatePrintSignature);
+    setInterval(()=>{if(Object.keys(readings).length>0)saveToStorage();},300000);
+    setInterval(()=>{const now=Date.now();for(const[key,value]of calcCache){if(now-value.timestamp>CACHE_TTL)calcCache.delete(key);}},30000);
+
+    // ============ INITIALIZATION ============
+    window.onload=function(){
+        if(localStorage.getItem('darkMode')==='true'){document.body.classList.add('dark-mode');document.querySelector('.dark-mode-toggle').textContent='☀️ Light';}
+        updateODSRisk();setStrategy('bolus');setCorrectionPace('regular');
+        updateFluidAdvice();updateFurstFluidIntegration();debouncedUpdate();updatePrintSignature();
+        document.getElementById('dobInput').focus();
+    };
+</script>
+</body>
+</html>
